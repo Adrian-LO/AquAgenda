@@ -1,33 +1,16 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AquaAgenda – Restablecer contraseña</title>
-  <link
-    rel="stylesheet"
-    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
-  />
+  <title>AquAgenda - Restablecer contraseña</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   <link rel="stylesheet" href="styles.css" />
-  <script>
-    // Controla el flujo de restablecimiento: solicitar correo, luego ingresar código y nueva contraseña
-    function mostrarPaso(dato) {
-      const paso1 = document.getElementById('paso1');
-      const paso2 = document.getElementById('paso2');
-      if (dato === 1) {
-        paso1.style.display = 'block';
-        paso2.style.display = 'none';
-      } else {
-        paso1.style.display = 'none';
-        paso2.style.display = 'block';
-      }
-    }
-  </script>
 </head>
-<body onload="mostrarPaso(1)">
+<body>
   <header>
     <div class="logo">
-      <a href="index.html"><img src="logo.png" alt="AquaAgenda" /></a>
+      <a href="index.html"><img src="logo.png" alt="AquAgenda" /></a>
     </div>
     <nav>
       <ul>
@@ -38,48 +21,204 @@
     </nav>
   </header>
 
-  <section class="section">
+  <section class="section auth-page password-recovery-page">
     <h2 class="section-title">Restablecer contraseña</h2>
-    <div class="form-container">
-      <div id="paso1">
-        <h3>Solicitar código</h3>
-        <form onsubmit="event.preventDefault(); mostrarPaso(2);">
-          <div class="form-group">
-            <label for="correo-rest">Correo electrónico o usuario</label>
-            <input type="text" id="correo-rest" name="correo-rest" required />
-          </div>
-          <div class="form-actions">
-            <button type="submit" class="form-submit">Enviar código</button>
-          </div>
-        </form>
-      </div>
-      <div id="paso2" style="display:none;">
-        <h3>Introduce el código y tu nueva contraseña</h3>
-        <form>
-          <div class="form-group">
-            <label for="codigo">Código de verificación</label>
-            <input type="text" id="codigo" name="codigo" required />
-          </div>
-          <div class="form-group">
-            <label for="nueva-pass">Nueva contraseña</label>
-            <input type="password" id="nueva-pass" name="nueva-pass" required />
-          </div>
-          <div class="form-group">
-            <label for="confirm-pass">Confirmar contraseña</label>
-            <input type="password" id="confirm-pass" name="confirm-pass" required />
-          </div>
-          <div class="form-actions">
-            <button type="submit" class="form-submit">Restablecer</button>
-            <a href="login.html" class="form-submit" style="background:var(--accent-color);color:var(--dark-color);text-align:center; text-decoration:none;">Cancelar</a>
-          </div>
-        </form>
-      </div>
+    <div class="recovery-card">
+      <aside class="recovery-summary">
+        <div class="account-avatar"><i class="fas fa-lock"></i></div>
+        <h3>Verificación de cuenta</h3>
+        <p>Elige cómo recibir tu código numerico. Después podrás ingresar una nueva contraseña.</p>
+        <dl class="account-list">
+          <div><dt>Paso 1</dt><dd>Identifica tu cuenta</dd></div>
+          <div><dt>Paso 2</dt><dd>Recibe un código</dd></div>
+          <div><dt>Paso 3</dt><dd>Actualiza contraseña</dd></div>
+        </dl>
+      </aside>
+
+      <section class="recovery-form">
+        <div id="paso1">
+          <h3>Solicitar código</h3>
+          <form onsubmit="enviarCodigo(event)">
+            <div class="form-group">
+              <label for="identificador">Usuario o correo electronico</label>
+              <input type="text" id="identificador" autocomplete="username" required />
+            </div>
+            <div class="method-grid">
+              <label class="method-option">
+                <input type="radio" name="metodo" value="correo" checked />
+                <span><i class="fas fa-envelope"></i><strong>Correo</strong><small>Código al correo registrado</small></span>
+              </label>
+              <label class="method-option">
+                <input type="radio" name="metodo" value="sms" />
+                <span><i class="fas fa-message"></i><strong>SMS</strong><small>Código al teléfono principal</small></span>
+              </label>
+              <label class="method-option">
+                <input type="radio" name="metodo" value="whatsapp" />
+                <span><i class="fab fa-whatsapp"></i><strong>WhatsApp</strong><small>Código por mensaje</small></span>
+              </label>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="form-submit">Enviar código</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="paso2" style="display:none;">
+          <h3>Ingresa el código</h3>
+          <p id="destino-codigo" class="message"></p>
+          <form onsubmit="restablecerContrasena(event)">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="codigo">Código de verificación</label>
+                <input type="text" id="codigo" inputmode="numeric" maxlength="6" placeholder="000000" required />
+              </div>
+              <div class="form-group">
+                <label for="nueva-pass">Nueva contraseña</label>
+                <input type="password" id="nueva-pass" autocomplete="new-password" required />
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="confirm-pass">Confirmar contraseña</label>
+              <input type="password" id="confirm-pass" autocomplete="new-password" required />
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="form-submit">Restablecer</button>
+              <button type="button" class="form-submit form-submit-secondary" onclick="volverPaso1()">Cambiar metodo</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="mensaje-restaurar" class="message" style="display:none;"></div>
+      </section>
     </div>
   </section>
 
+  <script>
+    const STORAGE_KEY = 'aquaUsuarios';
+    let codigoGenerado = '';
+    let usuarioEncontrado = null;
+
+    function enviarCodigo(event) {
+      event.preventDefault();
+      const identificador = document.getElementById('identificador').value.trim().toLowerCase();
+      const metodo = document.querySelector('input[name="metodo"]:checked').value;
+      usuarioEncontrado = buscarUsuario(identificador);
+      codigoGenerado = String(Math.floor(100000 + Math.random() * 900000));
+      localStorage.setItem('codigoRestaurarDemo', codigoGenerado);
+
+      document.getElementById('paso1').style.display = 'none';
+      document.getElementById('paso2').style.display = 'block';
+      document.getElementById('destino-codigo').textContent = `${mensajeDestino(metodo)}. Código demo: ${codigoGenerado}`;
+      document.getElementById('mensaje-restaurar').style.display = 'none';
+    }
+
+    function restablecerContrasena(event) {
+      event.preventDefault();
+      const codigo = document.getElementById('codigo').value.trim();
+      const nueva = document.getElementById('nueva-pass').value;
+      const confirmar = document.getElementById('confirm-pass').value;
+      const esperado = localStorage.getItem('codigoRestaurarDemo') || codigoGenerado;
+
+      if (codigo !== esperado) {
+        mostrarMensaje('El código no coincide. Revisa el número recibido.');
+        return;
+      }
+      if (nueva.length < 6) {
+        mostrarMensaje('La contraseña debe tener al menos 6 caracteres.');
+        return;
+      }
+      if (nueva !== confirmar) {
+        mostrarMensaje('La confirmación no coincide con la nueva contraseña.');
+        return;
+      }
+
+      if (usuarioEncontrado) {
+        const usuarios = obtenerUsuarios();
+        const index = usuarios.findIndex((item) => item.id === usuarioEncontrado.id);
+        if (index >= 0) {
+          usuarios[index] = { ...usuarios[index], password: nueva };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(usuarios));
+        }
+      }
+
+      localStorage.removeItem('codigoRestaurarDemo');
+      mostrarMensaje('Contraseña actualizada correctamente. Ya puedes iniciar sesión.');
+      event.target.reset();
+    }
+
+    function volverPaso1() {
+      document.getElementById('paso1').style.display = 'block';
+      document.getElementById('paso2').style.display = 'none';
+      document.getElementById('mensaje-restaurar').style.display = 'none';
+    }
+
+    function buscarUsuario(identificador) {
+      return obtenerUsuarios().find((item) =>
+        String(item.usuario || '').toLowerCase() === identificador ||
+        String(item.correo || '').toLowerCase() === identificador
+      );
+    }
+
+    function obtenerUsuarios() {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    }
+
+    function mensajeDestino(metodo) {
+      if (metodo === 'correo') {
+        return `Código enviado al correo ${enmascararCorreo(obtenerDestino(metodo))}`;
+      }
+      if (metodo === 'sms') {
+        return `Código enviado por SMS al número ${enmascararTelefono(obtenerDestino(metodo))}`;
+      }
+      return `Código enviado por WhatsApp al número ${enmascararTelefono(obtenerDestino(metodo))}`;
+    }
+
+    function obtenerDestino(metodo) {
+      if (usuarioEncontrado) {
+        if (metodo === 'correo') return usuarioEncontrado.correo || 'ana.cristina@gmail.com';
+        return usuarioEncontrado.telefono || '6681234567';
+      }
+      if (metodo === 'correo') return inferirCorreo(document.getElementById('identificador').value);
+      return '6681234567';
+    }
+
+    function inferirCorreo(valor) {
+      const limpio = valor.trim().toLowerCase();
+      if (limpio.includes('@')) return limpio;
+      return 'ana.cristina@gmail.com';
+    }
+
+    function enmascararCorreo(correo) {
+      const [nombre, dominio] = String(correo || 'ana.cristina@gmail.com').split('@');
+      if (!dominio) return 'an*******@gmail.com';
+      const visible = nombre.slice(0, Math.min(2, nombre.length));
+      return `${visible}${'*'.repeat(Math.max(nombre.length - visible.length, 5))}@${dominio}`;
+    }
+
+    function enmascararTelefono(telefono) {
+      const digitos = String(telefono || '6681234567').replace(/\D/g, '');
+      if (digitos.length <= 4) return '***' + digitos;
+      return `${digitos.slice(0, 3)}****${digitos.slice(-2)}`;
+    }
+
+    function nombreMetodo(metodo) {
+      if (metodo === 'correo') return 'correo electrónico';
+      if (metodo === 'sms') return 'SMS';
+      return 'WhatsApp';
+    }
+
+    function mostrarMensaje(texto) {
+      const mensaje = document.getElementById('mensaje-restaurar');
+      mensaje.textContent = texto;
+      mensaje.style.display = 'block';
+    }
+  </script>
+
   <footer>
-    <p>&copy; 2025 AquaAgenda – Escuela de Natación</p>
-    <p>Los Mochis, Sinaloa, México</p>
+    <p>&copy; 2025 AquAgenda - Escuela de Natacion</p>
+    <p>Los Mochis, Sinaloa, Mexico</p>
   </footer>
 </body>
 </html>
+
+

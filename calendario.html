@@ -1,245 +1,457 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AquaAgenda – Calendario</title>
+  <title>AquAgenda - Reservar clase</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <header>
     <div class="logo">
-      <a href="javascript:history.back()"><img src="logo.png" alt="AquaAgenda" /></a>
+      <a href="home_cliente.html"><img src="logo.png" alt="AquAgenda" /></a>
     </div>
     <nav>
       <ul>
-        <li><a href="javascript:history.back()">Regresar</a></li>
-        <li><a href="login.html">Cerrar sesión</a></li>
+        <li><a href="home_cliente.html">Panel</a></li>
+        <li class="profile-menu">
+          <button type="button" class="profile-trigger" onclick="toggleAccountMenu()" aria-label="Abrir menu de cuenta" aria-expanded="false">
+            <i class="fas fa-user"></i>
+          </button>
+          <div id="profile-dropdown" class="profile-dropdown" style="display:none;">
+            <div class="profile-summary">
+              <span class="profile-summary-icon"><i class="fas fa-user"></i></span>
+              <span>
+                <strong id="profile-menu-name">Cliente</strong>
+                <small id="profile-menu-user">@usuario</small>
+              </span>
+            </div>
+            <a href="mi_cuenta.html"><i class="fas fa-user-gear"></i> Mi cuenta</a>
+            <a href="historial_cliente.html"><i class="fas fa-list-alt"></i> Mi historial</a>
+          </div>
+        </li>
+        <li><a href="index.html" class="nav-btn" onclick="localStorage.removeItem('usuario')">Cerrar sesion</a></li>
       </ul>
     </nav>
   </header>
-  <section class="section">
-    <h2 class="section-title">Calendario de clases</h2>
-    <p style="max-width:700px;margin:0 auto 1rem;text-align:center;">
-      Visualiza el calendario semanal de clases. Puedes cambiar de semana y filtrar por instructor. Haz clic en una clase para ver los detalles o reservar si está disponible.
+
+  <section class="section reservation-page">
+    <h2 class="section-title">Reservar clase</h2>
+    <p class="reservation-intro">
+      Consulta las clases disponibles y reserva usando tu saldo de clases.
     </p>
-    <div class="form-container" style="overflow-x:auto;">
-      <!-- Controles del calendario -->
-      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+
+    <div class="reservation-status">
+      <div>
+        <span class="muted-label">Clases disponibles</span>
+        <strong id="clases-disponibles">0</strong>
+      </div>
+      <a href="comprar_paquetes.html">Comprar paquete</a>
+    </div>
+
+    <div class="reservation-shell reservation-overview">
+      <div class="panel-heading">
         <div>
-          <button class="form-submit" type="button" onclick="cambiarSemana(-1)">&lt; Semana anterior</button>
-          <span id="titulo-semana" style="margin:0 1rem;font-weight:600;"></span>
-          <button class="form-submit" type="button" onclick="cambiarSemana(1)">Semana siguiente &gt;</button>
+          <span class="muted-label">Mis clases</span>
+          <h3>Reservas próximas</h3>
         </div>
-        <div style="display:flex; align-items:center; gap:0.5rem;">
-          <label for="filtro-instructor" style="font-weight:600;">Instructor:</label>
-          <select id="filtro-instructor" onchange="renderCalendario()">
+      </div>
+      <div id="reservas-proximas" class="upcoming-reservations"></div>
+    </div>
+
+    <div class="reservation-shell">
+      <div class="date-strip-wrap">
+        <button type="button" class="date-nav" onclick="moverSemana(-1)" aria-label="Semana anterior">
+          <i class="fas fa-caret-left"></i>
+        </button>
+        <div class="date-strip" id="date-strip"></div>
+        <button type="button" class="date-nav" onclick="moverSemana(1)" aria-label="Semana siguiente">
+          <i class="fas fa-caret-right"></i>
+        </button>
+      </div>
+
+      <div class="reservation-filters">
+        <div class="coach-filter-panel">
+          <label>Instructor</label>
+          <button type="button" class="coach-filter-current" onclick="toggleCoachFilter()">
+            <span id="coach-filter-label">Todos</span>
+            <i class="fas fa-chevron-down"></i>
+          </button>
+          <div id="coach-filter-options" class="coach-filter-options" style="display:none;"></div>
+        </div>
+        <div class="form-group">
+          <label for="filtro-horario">Horario</label>
+          <select id="filtro-horario" onchange="renderClases()">
             <option value="todos">Todos</option>
-            <option value="Juan Pérez">Juan Pérez</option>
-            <option value="Ana Sánchez">Ana Sánchez</option>
+            <option value="Matutino">Matutino</option>
+            <option value="Vespertino">Vespertino</option>
           </select>
         </div>
       </div>
-      <!-- Tabla de calendario -->
-      <table id="tabla-calendario" style="width:100%; border-collapse:collapse;">
-        <!-- La tabla se generará dinámicamente -->
-      </table>
-    </div>
-    <!-- Modal o panel de detalles -->
-    <div id="detalle-clase" class="form-container" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%, -50%); max-width:400px; z-index:2000;">
-      <h3>Detalles de la clase</h3>
-      <p id="detalle-texto"></p>
-      <div class="form-actions">
-        <button class="form-submit" type="button" onclick="cerrarDetalle()">Cerrar</button>
-        <button class="form-submit" type="button" id="btn-reservar" onclick="reservarClase()" style="display:none;">Reservar</button>
-        <!-- Botón para agregar a lista de espera cuando la clase está llena -->
-        <button class="form-submit" type="button" id="btn-lista-espera" onclick="redirigirCrearLista()" style="display:none;">Lista de espera</button>
+
+      <div class="reservation-section">
+        <h3>Clases disponibles</h3>
+        <div id="reservas-dia" class="day-reservations"></div>
+        <div id="clases-lista" class="class-list"></div>
       </div>
+
+      <div id="mensaje-reserva" class="message" style="display:none;"></div>
     </div>
-    <div id="overlay" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.5); z-index:1000;" onclick="cerrarDetalle()"></div>
   </section>
 
   <script>
-    // Datos de muestra de clases programadas
-    const clasesDemo = [
-      { fecha: '2025-12-15', hora: '09:00', instructor: 'Juan Pérez', alumno: 'Pedro Gómez', estado: 'No disponible' },
-      { fecha: '2025-12-17', hora: '11:00', instructor: 'Ana Sánchez', alumno: '', estado: 'Disponible' },
-      { fecha: '2025-12-19', hora: '15:00', instructor: 'Juan Pérez', alumno: '', estado: 'Disponible' }
+    const clasesBase = [
+      { dia: 0, hora: '06:00', turno: 'Matutino', clase: 'Acondicionamiento acuatico', instructor: 'Juan Perez' },
+      { dia: 0, hora: '07:10', turno: 'Matutino', clase: 'Tecnica de respiracion', instructor: 'Ana Sanchez' },
+      { dia: 0, hora: '08:00', turno: 'Matutino', clase: 'Natacion infantil', instructor: 'Carlos Ruiz' },
+      { dia: 0, hora: '09:10', turno: 'Matutino', clase: 'Estilo libre', instructor: 'Ana Sanchez' },
+      { dia: 0, hora: '17:00', turno: 'Vespertino', clase: 'Resistencia en alberca', instructor: 'Juan Perez' },
+      { dia: 0, hora: '18:10', turno: 'Vespertino', clase: 'Correccion de tecnica', instructor: 'Carlos Ruiz' },
+      { dia: 1, hora: '08:00', turno: 'Matutino', clase: 'Natacion basica', instructor: 'Juan Perez' },
+      { dia: 1, hora: '17:00', turno: 'Vespertino', clase: 'Estilo dorso', instructor: 'Ana Sanchez' },
+      { dia: 2, hora: '07:10', turno: 'Matutino', clase: 'Tecnica y flotacion', instructor: 'Carlos Ruiz' },
+      { dia: 2, hora: '18:10', turno: 'Vespertino', clase: 'Entrenamiento acuatico', instructor: 'Juan Perez' },
+      { dia: 4, hora: '09:00', turno: 'Matutino', clase: 'Practica reservada', instructor: 'Juan Perez' },
+      { dia: 4, hora: '17:00', turno: 'Vespertino', clase: 'Practica vespertina', instructor: 'Ana Sanchez' }
     ];
-    // Manejo de la semana actual (0 = semana actual)
-    let offsetSemana = 0;
+
+    let inicioSemana = startOfWeek(new Date());
+    let diaSeleccionado = obtenerIndiceHoy();
+    let instructorSeleccionado = 'todos';
+
+    document.addEventListener('DOMContentLoaded', () => {
+      actualizarSaldo();
+      hydrateAccountMenu();
+      renderCoachFilter();
+      renderFechas();
+      renderReservasProximas();
+      renderClases();
+    });
+
     function startOfWeek(date) {
       const d = new Date(date);
-      const day = d.getDay(); // 0=domingo
-      const diff = d.getDate() - day + (day === 0 ? -6 : 1); // ajustar para lunes
-      return new Date(d.setDate(diff));
+      const day = d.getDay();
+      const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+      d.setDate(diff);
+      d.setHours(0, 0, 0, 0);
+      return d;
     }
-    function formatDateISO(date) {
-      return date.toISOString().split('T')[0];
+
+    function obtenerIndiceHoy() {
+      const dia = new Date().getDay();
+      return dia === 0 ? 6 : dia - 1;
     }
-    function cambiarSemana(direccion) {
-      offsetSemana += direccion;
-      renderCalendario();
+
+    function moverSemana(direccion) {
+      inicioSemana.setDate(inicioSemana.getDate() + direccion * 7);
+      diaSeleccionado = 0;
+      renderFechas();
+      renderClases();
     }
-    function renderCalendario() {
-      const filtro = document.getElementById('filtro-instructor').value;
-      const tabla = document.getElementById('tabla-calendario');
-      tabla.innerHTML = '';
-      // calcular inicio de la semana
-      const hoy = new Date();
-      const lunes = startOfWeek(new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + offsetSemana * 7));
-      const dias = [];
+
+    function renderFechas() {
+      const cont = document.getElementById('date-strip');
+      cont.innerHTML = '';
+      const dias = ['Lun.', 'Mar.', 'Mie.', 'Jue.', 'Vie.', 'Sab.', 'Dom.'];
       for (let i = 0; i < 7; i++) {
-        const dia = new Date(lunes);
-        dia.setDate(lunes.getDate() + i);
-        dias.push(dia);
+        const fecha = obtenerFecha(i);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `date-pill${i === diaSeleccionado ? ' active' : ''}`;
+        btn.innerHTML = `<span>${dias[i]}</span><strong>${String(fecha.getDate()).padStart(2, '0')}</strong>`;
+        btn.onclick = () => {
+          diaSeleccionado = i;
+          renderFechas();
+          renderClases();
+        };
+        cont.appendChild(btn);
       }
-      // Título de la semana
-      const opcionesFecha = { day: '2-digit', month: 'short' };
-      const inicioStr = dias[0].toLocaleDateString('es-MX', opcionesFecha);
-      const finStr = dias[6].toLocaleDateString('es-MX', opcionesFecha);
-      document.getElementById('titulo-semana').textContent = `${inicioStr} - ${finStr}`;
-      // Filas de horas (8 a 18)
-      const horas = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00'];
-      // Cabecera
-      const thead = document.createElement('thead');
-      const headerRow = document.createElement('tr');
-      const thEmpty = document.createElement('th');
-      thEmpty.style.padding = '0.5rem';
-      headerRow.appendChild(thEmpty);
-      const diasSemana = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
-      dias.forEach((dia, idx) => {
-        const th = document.createElement('th');
-        th.textContent = `${diasSemana[idx]}\n${dia.getDate()}/${dia.getMonth()+1}`;
-        th.style.padding = '0.5rem';
-        th.style.textAlign = 'center';
-        th.style.background = 'var(--primary-color)';
-        th.style.color = '#fff';
-        headerRow.appendChild(th);
+    }
+
+    function renderClases() {
+      const horario = document.getElementById('filtro-horario').value;
+      const lista = document.getElementById('clases-lista');
+      renderReservasDelDia();
+      const clases = clasesBase.filter((item) => {
+        const coincideDia = item.dia === diaSeleccionado;
+        const coincideInstructor = instructorSeleccionado === 'todos' || item.instructor === instructorSeleccionado;
+        const coincideHorario = horario === 'todos' || item.turno === horario;
+        return coincideDia && coincideInstructor && coincideHorario;
       });
-      thead.appendChild(headerRow);
-      tabla.appendChild(thead);
-      const tbody = document.createElement('tbody');
-      horas.forEach(hora => {
-        const row = document.createElement('tr');
-        // Celda de hora
-        const horaCell = document.createElement('th');
-        horaCell.textContent = hora;
-        horaCell.style.padding = '0.5rem';
-        // Utiliza la misma paleta de colores que las tablas globales
-        horaCell.style.background = 'var(--table-row-odd)';
-        horaCell.style.color = 'var(--table-text-color)';
-        horaCell.style.textAlign = 'right';
-        horaCell.style.fontWeight = 'bold';
-        horaCell.style.fontSize = '0.9rem';
-        horaCell.style.verticalAlign = 'middle';
-        horaCell.style.borderBottom = '1px solid var(--table-border-color)';
-        row.appendChild(horaCell);
-        dias.forEach(dia => {
-          const cell = document.createElement('td');
-          cell.style.border = '1px solid #ddd';
-          cell.style.padding = '0.5rem';
-          cell.style.height = '60px';
-          cell.style.verticalAlign = 'top';
-          // Buscar clase en esta fecha y hora
-          const fechaISO = formatDateISO(dia);
-          const clase = clasesDemo.find(c => c.fecha === fechaISO && c.hora === hora && (filtro === 'todos' || c.instructor === filtro));
-          if (clase) {
-            // Aplica colores de disponibilidad: verde suave para disponible y rosa suave para no disponible
-            if (clase.estado === 'Disponible') {
-              cell.style.background = '#d1fae5';
-              cell.style.color = '#064e3b';
-              cell.style.borderLeft = '4px solid #059669';
-            } else {
-              cell.style.background = '#ffe4e6';
-              cell.style.color = '#881337';
-              cell.style.borderLeft = '4px solid #e11d48';
-            }
-            cell.style.borderRadius = '4px';
-            cell.style.cursor = 'pointer';
-            cell.innerHTML = `<strong>${clase.hora}</strong><br>${clase.instructor}`;
-            cell.onclick = () => mostrarDetalle(clase);
-          }
-          row.appendChild(cell);
-        });
-        tbody.appendChild(row);
+
+      lista.innerHTML = '';
+      if (!clases.length) {
+        lista.innerHTML = '<p class="empty-state">No hay clases disponibles con esos filtros.</p>';
+        return;
+      }
+
+      const grupos = ['Matutino', 'Vespertino'];
+      grupos.forEach((grupo) => {
+        const clasesGrupo = clases.filter((item) => item.turno === grupo);
+        if (!clasesGrupo.length) return;
+        const heading = document.createElement('h4');
+        heading.className = 'shift-label';
+        heading.textContent = grupo;
+        lista.appendChild(heading);
+        const grid = document.createElement('div');
+        grid.className = 'reservation-card-grid';
+        clasesGrupo.forEach((clase) => grid.appendChild(crearTarjetaClase(clase)));
+        lista.appendChild(grid);
       });
-      tabla.appendChild(tbody);
     }
-    function mostrarDetalle(clase) {
-      const panel = document.getElementById('detalle-clase');
-      const overlay = document.getElementById('overlay');
-      const texto = document.getElementById('detalle-texto');
-      texto.innerHTML = `<strong>Fecha:</strong> ${clase.fecha}<br><strong>Hora:</strong> ${clase.hora}<br><strong>Instructor:</strong> ${clase.instructor}<br><strong>Estado:</strong> ${clase.estado}` + (clase.alumno ? `<br><strong>Alumno asignado:</strong> ${clase.alumno}` : '');
-      const btnReservar = document.getElementById('btn-reservar');
-      const btnListaEspera = document.getElementById('btn-lista-espera');
-      if (clase.estado === 'Disponible') {
-        btnReservar.style.display = 'inline-block';
-        // Guardar clase seleccionada en variable global para reservar
-        window.claseSeleccionada = clase;
-        btnListaEspera.style.display = 'none';
-      } else {
-        btnReservar.style.display = 'none';
-        // Si la clase está llena, mostrar el botón para la lista de espera
-        btnListaEspera.style.display = 'inline-block';
-        // Guardar clase seleccionada para agregar a la lista de espera
-        window.claseSeleccionada = clase;
+
+    function crearTarjetaClase(clase) {
+      const card = document.createElement('article');
+      const reservada = claseEstaReservada(clase);
+      card.className = `reservation-class-card${reservada ? ' reserved-class-card' : ''}`;
+      card.innerHTML = `
+        <div class="class-avatar"><i class="fas fa-user"></i></div>
+        <div class="class-info">
+          <h4>${clase.instructor}</h4>
+          <p>${clase.hora}</p>
+          ${reservada ? '<span class="reserved-note">Ya reservada</span>' : ''}
+        </div>
+        <button type="button" onclick='reservarClase(${JSON.stringify(clase)})' ${reservada ? 'disabled' : ''}>
+          ${reservada ? 'Reservada' : 'Reservar'}
+        </button>
+      `;
+      return card;
+    }
+
+    function renderCoachFilter() {
+      const cont = document.getElementById('coach-filter-options');
+      const profesores = ['todos', ...new Set(clasesBase.map((item) => item.instructor))];
+      cont.innerHTML = '';
+      profesores.forEach((profesor) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'coach-option';
+        button.onclick = () => seleccionarInstructor(profesor);
+        button.innerHTML = `
+          <span class="class-avatar"><i class="fas fa-user"></i></span>
+          <strong>${profesor === 'todos' ? 'Todos' : profesor}</strong>
+          <span>${profesor === 'todos' ? 'Ver todos' : 'Ver horarios'} <i class="fas fa-chevron-right"></i></span>
+        `;
+        cont.appendChild(button);
+      });
+    }
+
+    function toggleCoachFilter() {
+      const cont = document.getElementById('coach-filter-options');
+      cont.style.display = cont.style.display === 'none' ? 'grid' : 'none';
+    }
+
+    function seleccionarInstructor(profesor) {
+      instructorSeleccionado = profesor;
+      document.getElementById('coach-filter-label').textContent = profesor === 'todos' ? 'Todos' : profesor;
+      document.getElementById('coach-filter-options').style.display = 'none';
+      renderClases();
+    }
+
+    function reservarClase(clase) {
+      const disponibles = parseInt(localStorage.getItem('clasesDisponibles') || '0', 10);
+      const mensaje = document.getElementById('mensaje-reserva');
+      if (disponibles <= 0) {
+        mensaje.innerHTML = 'No tienes clases disponibles. Compra un paquete antes de reservar.';
+        mensaje.style.display = 'block';
+        return;
       }
-      panel.style.display = 'block';
-      overlay.style.display = 'block';
+
+      const fecha = obtenerFecha(diaSeleccionado);
+      const reserva = {
+        fecha: fecha.toISOString().split('T')[0],
+        fechaTexto: fecha.toLocaleDateString('es-MX'),
+        hora: clase.hora,
+        instructor: clase.instructor,
+        clase: clase.clase,
+        estado: 'Reservada',
+        cliente: obtenerSesion().usuario || 'maria.lopez',
+        correoCliente: obtenerSesion().correo || 'cliente@AquAgenda.com'
+      };
+      const reservas = JSON.parse(localStorage.getItem('reservasCliente') || '[]');
+      reservas.push(reserva);
+      localStorage.setItem('reservasCliente', JSON.stringify(reservas));
+      localStorage.setItem('clasesDisponibles', String(disponibles - 1));
+      actualizarSaldo();
+      renderReservasProximas();
+      renderClases();
+      mensaje.textContent = `Reserva confirmada: ${reserva.clase} con ${reserva.instructor}, ${reserva.fechaTexto} a las ${reserva.hora}.`;
+      mensaje.style.display = 'block';
     }
-    function cerrarDetalle() {
-      document.getElementById('detalle-clase').style.display = 'none';
-      document.getElementById('overlay').style.display = 'none';
+
+    function renderReservasProximas() {
+      asegurarReservasDemo();
+      const contenedor = document.getElementById('reservas-proximas');
+      const reservas = obtenerReservasProximas();
+      if (!reservas.length) {
+        contenedor.innerHTML = '<div class="empty-state">No tienes reservas próximas programadas.</div>';
+        return;
+      }
+      contenedor.innerHTML = reservas.map((reserva) => `
+        <article class="upcoming-reservation-card">
+          <div class="class-avatar"><i class="fas fa-calendar-check"></i></div>
+          <div>
+            <strong>${reserva.fechaTexto || formatearFecha(reserva.fecha)}</strong>
+            <span>${reserva.hora} · ${reserva.instructor}</span>
+          </div>
+          <span class="status-pill">${reserva.estado || 'Reservada'}</span>
+        </article>
+      `).join('');
     }
-    function reservarClase() {
-      if (window.claseSeleccionada) {
-        // Guardar información de la clase seleccionada en localStorage
-        localStorage.setItem('reservaFecha', window.claseSeleccionada.fecha);
-        localStorage.setItem('reservaHora', window.claseSeleccionada.hora);
-        localStorage.setItem('reservaInstructor', window.claseSeleccionada.instructor);
-        // Redirigir a la página de programar clase con datos precargados
-        window.location.href = 'programar_clase.html';
+
+    function renderReservasDelDia() {
+      const contenedor = document.getElementById('reservas-dia');
+      const fecha = obtenerFecha(diaSeleccionado).toISOString().split('T')[0];
+      const reservasDia = obtenerReservasProximas().filter((reserva) => reserva.fecha === fecha);
+      if (!reservasDia.length) {
+        contenedor.innerHTML = '';
+        return;
+      }
+      contenedor.innerHTML = `
+        <div class="day-reservation-panel">
+          <strong>Reservas de este día</strong>
+          ${reservasDia.map((reserva) => `<span>${reserva.hora} · ${reserva.instructor}</span>`).join('')}
+        </div>
+      `;
+    }
+
+    function claseEstaReservada(clase) {
+      const fecha = obtenerFecha(diaSeleccionado).toISOString().split('T')[0];
+      return obtenerReservasProximas().some((reserva) =>
+        reserva.fecha === fecha &&
+        reserva.hora === clase.hora &&
+        reserva.instructor === clase.instructor
+      );
+    }
+
+    function obtenerReservasProximas() {
+      const hoy = new Date();
+      hoy.setHours(0, 0, 0, 0);
+      return JSON.parse(localStorage.getItem('reservasCliente') || '[]')
+        .filter((reserva) => {
+          const fecha = new Date(`${reserva.fecha}T00:00:00`);
+          return fecha >= hoy && (reserva.estado || 'Reservada') !== 'Cancelada' && perteneceASesion(reserva);
+        })
+        .sort((a, b) => `${a.fecha} ${a.hora}`.localeCompare(`${b.fecha} ${b.hora}`));
+    }
+
+    function perteneceASesion(reserva) {
+      const sesion = obtenerSesion();
+      if (!reserva.cliente && !reserva.correoCliente) return true;
+      return normalizar(reserva.cliente) === normalizar(sesion.usuario) ||
+        normalizar(reserva.correoCliente) === normalizar(sesion.correo);
+    }
+
+    function asegurarReservasDemo() {
+      const reservas = JSON.parse(localStorage.getItem('reservasCliente') || '[]');
+      const hayProxima = reservas.some((reserva) => {
+        const fecha = new Date(`${reserva.fecha}T00:00:00`);
+        const hoy = new Date();
+        hoy.setHours(0, 0, 0, 0);
+        return fecha >= hoy && (reserva.estado || 'Reservada') !== 'Cancelada' && perteneceASesion(reserva);
+      });
+      if (hayProxima) return;
+      const base = new Date();
+      const demo = [
+        crearReservaDemo(base, 0, '09:00', 'Juan Perez')
+      ];
+      localStorage.setItem('reservasCliente', JSON.stringify([...reservas, ...demo]));
+    }
+
+    function crearReservaDemo(base, dias, hora, instructor) {
+      const fecha = new Date(base);
+      fecha.setDate(base.getDate() + dias);
+      const iso = fecha.toISOString().split('T')[0];
+      const sesion = obtenerSesion();
+      return {
+        fecha: iso,
+        fechaTexto: formatearFecha(iso),
+        hora,
+        instructor,
+        estado: 'Reservada',
+        cliente: sesion.usuario || 'maria.lopez',
+        correoCliente: sesion.correo || 'cliente@AquAgenda.com'
+      };
+    }
+
+    function formatearFecha(valor) {
+      if (!valor) return '-';
+      return new Date(`${valor}T00:00:00`).toLocaleDateString('es-MX', {
+        weekday: 'short',
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric'
+      });
+    }
+
+    function normalizar(valor) {
+      return String(valor || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim()
+        .toLowerCase();
+    }
+
+    function obtenerFecha(offset) {
+      const fecha = new Date(inicioSemana);
+      fecha.setDate(inicioSemana.getDate() + offset);
+      return fecha;
+    }
+
+    function actualizarSaldo() {
+      document.getElementById('clases-disponibles').textContent = localStorage.getItem('clasesDisponibles') || '0';
+    }
+
+    function toggleAccountMenu() {
+      const dropdown = document.getElementById('profile-dropdown');
+      const trigger = document.querySelector('.profile-trigger');
+      const open = dropdown.style.display === 'none';
+      dropdown.style.display = open ? 'block' : 'none';
+      trigger.setAttribute('aria-expanded', String(open));
+    }
+
+    function hydrateAccountMenu() {
+      const usuario = obtenerSesion();
+      document.getElementById('profile-menu-name').textContent = usuario.nombre || 'Cliente';
+      document.getElementById('profile-menu-user').textContent = `@${usuario.usuario || 'usuario'}`;
+      renderProfilePhoto();
+    }
+
+    function renderProfilePhoto() {
+      const foto = localStorage.getItem('fotoPerfilCliente');
+      if (!foto) return;
+      const contenido = `<img src="${foto}" alt="Foto de perfil" />`;
+      const trigger = document.querySelector('.profile-trigger');
+      const summary = document.querySelector('.profile-summary-icon');
+      if (trigger) trigger.innerHTML = contenido;
+      if (summary) summary.innerHTML = contenido;
+    }
+
+    function obtenerSesion() {
+      try {
+        return JSON.parse(localStorage.getItem('usuario') || '{}');
+      } catch (err) {
+        return {};
       }
     }
 
-  /**
-   * Agrega al usuario actual a la lista de espera para la clase
-   * seleccionada. Verifica que no haya duplicados y almacena la
-   * información en localStorage bajo la clave 'listaEspera'.
-   */
-  function agregarListaEspera() {
-    if (window.claseSeleccionada) {
-      // Guardar los datos de la clase seleccionada para prellenar el formulario
-      localStorage.setItem('reservaFecha', window.claseSeleccionada.fecha);
-      localStorage.setItem('reservaHora', window.claseSeleccionada.hora);
-      localStorage.setItem('reservaInstructor', window.claseSeleccionada.instructor);
-      // Redirigir a la página para crear una solicitud de lista de espera
-      window.location.href = 'crear_lista_espera.html';
-    }
-  }
-
-  /**
-   * Redirige al usuario a la página de creación de lista de espera.
-   * Guarda los datos de la clase seleccionada en localStorage para
-   * prellenar el formulario de espera.
-   */
-  function redirigirCrearLista() {
-    if (window.claseSeleccionada) {
-      localStorage.setItem('esperaFecha', window.claseSeleccionada.fecha);
-      localStorage.setItem('esperaHora', window.claseSeleccionada.hora);
-      localStorage.setItem('esperaInstructor', window.claseSeleccionada.instructor);
-      window.location.href = 'crear_lista_espera.html';
-    }
-  }
-
-    // Renderizar calendario al cargar
-    renderCalendario();
+    document.addEventListener('click', (event) => {
+      const menu = document.querySelector('.profile-menu');
+      const dropdown = document.getElementById('profile-dropdown');
+      const trigger = document.querySelector('.profile-trigger');
+      if (menu && dropdown && !menu.contains(event.target)) {
+        dropdown.style.display = 'none';
+        trigger.setAttribute('aria-expanded', 'false');
+      }
+    });
   </script>
+
   <footer>
-    <p>&copy; 2025 AquaAgenda – Escuela de Natación</p>
-    <p>Los Mochis, Sinaloa, México</p>
+    <p>&copy; 2025 AquAgenda - Escuela de Natacion</p>
+    <p>Los Mochis, Sinaloa, Mexico</p>
   </footer>
 </body>
 </html>
+
+

@@ -1,0 +1,168 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AquAgenda - Crear paquetes</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header>
+    <div class="logo">
+      <a href="home_admin.html"><img src="logo.png" alt="AquAgenda" /></a>
+    </div>
+    <nav>
+      <ul>
+        <li><a href="javascript:history.back()">Regresar</a></li>
+        <li><a href="index.html" class="nav-btn" onclick="localStorage.removeItem('usuario')">Cerrar sesión</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <section class="section package-admin-page">
+    <h2 class="section-title">Administrar paquetes</h2>
+    <p class="reservation-intro">
+      Define paquetes de clases para control operativo de la escuela. Los pagos y recibos se gestionan por separado.
+    </p>
+
+    <div class="package-admin-layout">
+      <section class="package-list-panel">
+        <div class="panel-heading">
+          <div>
+            <span class="muted-label">Paquetes activos</span>
+            <h3>Catalogo de clases</h3>
+          </div>
+          <span id="contador-paquetes" class="status-pill">0 paquetes</span>
+        </div>
+        <div id="paquetes-lista" class="package-admin-grid"></div>
+      </section>
+
+      <aside class="package-form-panel">
+        <h3>Nuevo paquete</h3>
+        <form onsubmit="agregarPaquete(event)">
+          <div class="form-group">
+            <label for="nombre-paquete">Nombre del paquete</label>
+            <input type="text" id="nombre-paquete" placeholder="Ej. 8 clases" required />
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="sesiones-paquete">Clases</label>
+              <input type="number" id="sesiones-paquete" min="1" placeholder="8" required />
+            </div>
+            <div class="form-group">
+              <label for="vigencia-paquete">Vigencia</label>
+              <input type="number" id="vigencia-paquete" min="1" placeholder="30" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="precio-paquete">Precio (MXN)</label>
+            <input type="number" id="precio-paquete" min="1" placeholder="1760" required />
+          </div>
+          <div class="form-group">
+            <label for="estado-paquete">Estado</label>
+            <select id="estado-paquete">
+              <option>Activo</option>
+              <option>Pausado</option>
+            </select>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="form-submit">Agregar paquete</button>
+            <button type="button" class="form-submit form-submit-secondary" onclick="restaurarPaquetes()">Restaurar demo</button>
+          </div>
+        </form>
+        <div id="mensaje-paquete" class="message package-message" style="display:none;"></div>
+      </aside>
+    </div>
+  </section>
+
+  <script>
+    const paquetesBase = [
+      { nombre: '1 clase', clases: 1, vigencia: 7, precio: 220, estado: 'Activo' },
+      { nombre: '5 clases', clases: 5, vigencia: 15, precio: 1100, estado: 'Activo' },
+      { nombre: '10 clases', clases: 10, vigencia: 30, precio: 2200, estado: 'Activo' },
+      { nombre: '15 clases', clases: 15, vigencia: 30, precio: 3300, estado: 'Activo' },
+      { nombre: '30 clases', clases: 30, vigencia: 60, precio: 6600, estado: 'Activo' }
+    ];
+
+    document.addEventListener('DOMContentLoaded', () => {
+      if (!localStorage.getItem('paquetesAdmin')) {
+        localStorage.setItem('paquetesAdmin', JSON.stringify(paquetesBase));
+      }
+      renderPaquetes();
+    });
+
+    function renderPaquetes() {
+      const paquetes = obtenerPaquetes();
+      const lista = document.getElementById('paquetes-lista');
+      lista.innerHTML = '';
+      document.getElementById('contador-paquetes').textContent = `${paquetes.length} paquetes`;
+
+      paquetes.forEach((paquete, index) => {
+        const card = document.createElement('article');
+        card.className = 'package-admin-card';
+        card.innerHTML = `
+          <div>
+            <span class="status-pill">${paquete.estado}</span>
+            <h3>${paquete.nombre}</h3>
+            <p>${paquete.clases} clases · ${paquete.vigencia} dias de vigencia</p>
+          </div>
+          <strong>$${Number(paquete.precio).toLocaleString('es-MX')} MXN</strong>
+          <button type="button" class="icon-info-btn" aria-label="Eliminar paquete" onclick="eliminarPaquete(${index})">
+            <i class="fas fa-trash"></i>
+          </button>
+        `;
+        lista.appendChild(card);
+      });
+    }
+
+    function agregarPaquete(event) {
+      event.preventDefault();
+      const paquete = {
+        nombre: document.getElementById('nombre-paquete').value.trim(),
+        clases: Number(document.getElementById('sesiones-paquete').value),
+        vigencia: Number(document.getElementById('vigencia-paquete').value),
+        precio: Number(document.getElementById('precio-paquete').value),
+        estado: document.getElementById('estado-paquete').value
+      };
+      const paquetes = obtenerPaquetes();
+      paquetes.push(paquete);
+      localStorage.setItem('paquetesAdmin', JSON.stringify(paquetes));
+      event.target.reset();
+      renderPaquetes();
+      mostrarMensaje(`Paquete "${paquete.nombre}" agregado correctamente.`);
+    }
+
+    function eliminarPaquete(index) {
+      const paquetes = obtenerPaquetes();
+      const [eliminado] = paquetes.splice(index, 1);
+      localStorage.setItem('paquetesAdmin', JSON.stringify(paquetes));
+      renderPaquetes();
+      mostrarMensaje(`Paquete "${eliminado.nombre}" eliminado del catalogo.`);
+    }
+
+    function restaurarPaquetes() {
+      localStorage.setItem('paquetesAdmin', JSON.stringify(paquetesBase));
+      renderPaquetes();
+      mostrarMensaje('Catalogo demo restaurado.');
+    }
+
+    function obtenerPaquetes() {
+      return JSON.parse(localStorage.getItem('paquetesAdmin') || '[]');
+    }
+
+    function mostrarMensaje(texto) {
+      const mensaje = document.getElementById('mensaje-paquete');
+      mensaje.textContent = texto;
+      mensaje.style.display = 'block';
+    }
+  </script>
+
+  <footer>
+    <p>&copy; 2025 AquAgenda - Escuela de Natacion</p>
+    <p>Los Mochis, Sinaloa, Mexico</p>
+  </footer>
+</body>
+</html>
+
+

@@ -1,117 +1,240 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AquaAgenda – Registrar Pago</title>
+  <title>AquAgenda - Registrar Pago</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
 <body>
   <header>
     <div class="logo">
-      <a href="javascript:history.back()"><img src="logo.png" alt="AquaAgenda" /></a>
+      <a href="javascript:history.back()"><img src="logo.png" alt="AquAgenda" /></a>
     </div>
     <nav>
       <ul>
         <li><a href="javascript:history.back()">Regresar</a></li>
-        <li><a href="login.html">Cerrar sesión</a></li>
+        <li><a href="login.html">Cerrar sesion</a></li>
       </ul>
     </nav>
   </header>
+
   <section class="section">
     <h2 class="section-title">Registrar pago</h2>
-    <p style="max-width:600px;margin:0 auto 2rem;text-align:center;">
-      Completa el formulario para registrar el pago de un alumno. Elige al estudiante, selecciona el paquete o concepto de pago y el método de pago. Esta demo calcula automáticamente el total según el paquete elegido.
+    <p style="max-width:720px;margin:0 auto 2rem;text-align:center;">
+      Registra pagos de alumnos para control interno. Al finalizar se genera un recibo operativo en PDF.
     </p>
-    <div class="form-container">
-      <form onsubmit="registrarPago(event)">
-        <div class="form-group">
-          <label for="pago-alumno">Alumno</label>
-          <select id="pago-alumno" required>
-            <option value="" disabled selected>Selecciona un alumno</option>
-            <option>Pedro Gómez</option>
-            <option>María López</option>
-          </select>
+
+    <div class="payment-layout">
+      <div class="form-container payment-form">
+        <form onsubmit="registrarPago(event)">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="pago-alumno">Alumno</label>
+              <select id="pago-alumno" required>
+                <option value="" disabled selected>Selecciona un alumno</option>
+                <option>Pedro Gomez</option>
+                <option>Maria Lopez</option>
+                <option>Lucia Hernandez</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="pago-paquete">Paquete / Concepto</label>
+              <select id="pago-paquete" onchange="actualizarTotal()" required>
+                <option value="" disabled selected>Selecciona un paquete</option>
+                <option value="220">1 clase - $220</option>
+                <option value="1100">5 clases - $1,100</option>
+                <option value="2200">10 clases - $2,200</option>
+                <option value="3300">15 clases - $3,300</option>
+                <option value="6600">30 clases - $6,600</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="metodo-pago">Metodo de pago</label>
+              <select id="metodo-pago" onchange="actualizarMetodoPago()" required>
+                <option value="" disabled selected>Selecciona un metodo</option>
+                <option>Efectivo</option>
+                <option>Tarjeta</option>
+                <option>Transferencia</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="monto">Monto</label>
+              <input type="text" id="monto" readonly />
+            </div>
+          </div>
+
+          <div id="pago-detalles" style="display:none;"></div>
+
+          <div class="form-actions">
+            <button type="submit" class="form-submit">Registrar pago</button>
+            <a href="javascript:history.back()" class="form-submit form-submit-secondary">Cancelar</a>
+          </div>
+        </form>
+
+        <div id="mensaje-pago" class="message" style="display:none;"></div>
+        <div id="recibo-actions" class="receipt-actions" style="display:none;">
+          <button type="button" class="form-submit" onclick="descargarUltimoRecibo()">
+            <i class="fas fa-file-pdf"></i> Descargar recibo PDF
+          </button>
         </div>
-        <div class="form-group">
-          <label for="pago-paquete">Paquete / Concepto</label>
-          <select id="pago-paquete" onchange="actualizarTotal()" required>
-            <option value="" disabled selected>Selecciona un paquete</option>
-            <option value="220">1 clase – $220</option>
-            <option value="1100">5 clases – $1,100</option>
-            <option value="2200">10 clases – $2,200</option>
-            <option value="3300">15 clases – $3,300</option>
-            <option value="6600">30 clases – $6,600</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label for="metodo-pago">Método de pago</label>
-          <select id="metodo-pago" required>
-            <option value="" disabled selected>Selecciona un método</option>
-            <option>Efectivo</option>
-            <option>Tarjeta</option>
-            <option>Transferencia</option>
-          </select>
-        </div>
-        <!-- Contenedor dinámico para campos extra según el método de pago -->
-        <div id="pago-detalles" class="form-group" style="display:none;"></div>
-        <div class="form-group">
-          <label for="monto">Monto</label>
-          <input type="text" id="monto" readonly />
-        </div>
-        <div class="form-actions">
-          <button type="submit" class="form-submit">Registrar pago</button>
-          <a href="javascript:history.back()" class="form-submit" style="background:var(--accent-color);color:var(--dark-color);text-decoration:none;text-align:center;">Cancelar</a>
-        </div>
-      </form>
-      <div id="mensaje-pago" class="message" style="display:none;"></div>
+      </div>
+
+      <aside class="receipt-preview" id="receipt-preview">
+        <h3>Vista previa del recibo</h3>
+        <p class="receipt-folio" id="preview-folio">Folio: pendiente</p>
+        <dl>
+          <div>
+            <dt>Alumno</dt>
+            <dd id="preview-alumno">-</dd>
+          </div>
+          <div>
+            <dt>Concepto</dt>
+            <dd id="preview-concepto">-</dd>
+          </div>
+          <div>
+            <dt>Metodo</dt>
+            <dd id="preview-metodo">-</dd>
+          </div>
+          <div>
+            <dt>Total</dt>
+            <dd id="preview-total">$0 MXN</dd>
+          </div>
+        </dl>
+        <p class="receipt-note">Recibo de pago para control interno. No es factura fiscal.</p>
+      </aside>
     </div>
   </section>
+
   <script>
-    // Actualiza el campo monto según el paquete seleccionado.
+    let ultimoRecibo = null;
+
     function actualizarTotal() {
       const select = document.getElementById('pago-paquete');
       const monto = document.getElementById('monto');
       const valor = select.value;
-      monto.value = valor ? `$${parseInt(valor).toLocaleString('es-MX')}` : '';
+      monto.value = valor ? `$${parseInt(valor, 10).toLocaleString('es-MX')}` : '';
+      actualizarVistaPrevia();
     }
 
-    // Muestra campos extra en función del método de pago seleccionado
-    document.getElementById('metodo-pago').addEventListener('change', function() {
-      const metodo = this.value;
+    function actualizarMetodoPago() {
+      const metodo = document.getElementById('metodo-pago').value;
       const detalles = document.getElementById('pago-detalles');
       detalles.style.display = 'none';
       detalles.innerHTML = '';
-      if (!metodo) return;
+
       if (metodo === 'Tarjeta') {
         detalles.style.display = 'block';
         detalles.innerHTML = `
-          <label for="pago-tarjeta-nombre">Nombre en la tarjeta</label>
-          <input type="text" id="pago-tarjeta-nombre" placeholder="Nombre completo" required />
-          <label for="pago-tarjeta-numero">Número de tarjeta</label>
-          <input type="text" id="pago-tarjeta-numero" placeholder="xxxx-xxxx-xxxx-xxxx" required />
-          <label for="pago-tarjeta-expira">Fecha de expiración</label>
-          <input type="month" id="pago-tarjeta-expira" required />
-          <label for="pago-tarjeta-cvv">CVV</label>
-          <input type="text" id="pago-tarjeta-cvv" placeholder="123" required />
+          <div class="card-payment-panel">
+            <div class="card-preview">
+              <div class="card-preview-top">
+                <span>AquAgenda</span>
+                <i class="fas fa-credit-card"></i>
+              </div>
+              <div class="card-preview-number" id="card-preview-number">•••• •••• •••• ••••</div>
+              <div class="card-preview-bottom">
+                <span id="card-preview-name">NOMBRE COMPLETO</span>
+                <span id="card-preview-exp">MM/AA</span>
+              </div>
+            </div>
+            <div class="card-fields">
+              <div class="form-group card-field-full">
+                <label for="pago-tarjeta-nombre">Nombre en la tarjeta</label>
+                <input type="text" id="pago-tarjeta-nombre" placeholder="Nombre completo" autocomplete="cc-name" required />
+              </div>
+              <div class="form-group card-field-full">
+                <label for="pago-tarjeta-numero">Numero de tarjeta</label>
+                <input type="text" id="pago-tarjeta-numero" placeholder="0000 0000 0000 0000" inputmode="numeric" autocomplete="cc-number" maxlength="19" required />
+              </div>
+              <div class="form-group">
+                <label for="pago-tarjeta-expira">Expiracion</label>
+                <input type="text" id="pago-tarjeta-expira" placeholder="MM/AA" inputmode="numeric" autocomplete="cc-exp" maxlength="5" required />
+              </div>
+              <div class="form-group">
+                <label for="pago-tarjeta-cvv">CVV</label>
+                <input type="password" id="pago-tarjeta-cvv" placeholder="123" inputmode="numeric" autocomplete="cc-csc" maxlength="4" required />
+              </div>
+            </div>
+          </div>
         `;
+        configurarTarjeta();
       } else if (metodo === 'Efectivo') {
         detalles.style.display = 'block';
-        const orden = 'ORD-' + Math.floor(Math.random() * 90000 + 10000);
-        detalles.innerHTML = `<p>Entrega este número de orden en caja para realizar el cobro: <strong>${orden}</strong></p>`;
+        const orden = crearFolio('ORD');
+        detalles.innerHTML = `
+          <div class="payment-note">
+            <i class="fas fa-cash-register"></i>
+            <div>
+              <strong>Orden de cobro: ${orden}</strong>
+              <p>Presenta este numero al registrar el pago en caja.</p>
+              <input type="hidden" id="pago-orden" value="${orden}" />
+            </div>
+          </div>
+        `;
       } else if (metodo === 'Transferencia') {
         detalles.style.display = 'block';
         detalles.innerHTML = `
-          <p>Realiza la transferencia a la cuenta 1234567890 del banco XYZ. Ingresa la referencia y sube el comprobante.</p>
-          <label for="pago-transfer-ref">Referencia de transferencia</label>
-          <input type="text" id="pago-transfer-ref" placeholder="Referencia" required />
-          <label for="pago-transfer-comp">Comprobante</label>
-          <input type="file" id="pago-transfer-comp" accept="image/*,.pdf" required />
+          <div class="payment-note">
+            <i class="fas fa-building-columns"></i>
+            <div>
+              <strong>Datos para transferencia</strong>
+              <p>Cuenta 1234567890 del banco XYZ. Captura la referencia y adjunta el comprobante.</p>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="pago-transfer-ref">Referencia de transferencia</label>
+              <input type="text" id="pago-transfer-ref" placeholder="Referencia" required />
+            </div>
+            <div class="form-group">
+              <label for="pago-transfer-comp">Comprobante</label>
+              <input type="file" id="pago-transfer-comp" accept="image/*,.pdf" required />
+            </div>
+          </div>
         `;
       }
-    });
-    // Demo para registrar pago.
+      actualizarVistaPrevia();
+    }
+
+    function configurarTarjeta() {
+      const nombre = document.getElementById('pago-tarjeta-nombre');
+      const numero = document.getElementById('pago-tarjeta-numero');
+      const expira = document.getElementById('pago-tarjeta-expira');
+      nombre.addEventListener('input', () => {
+        document.getElementById('card-preview-name').textContent = nombre.value.trim().toUpperCase() || 'NOMBRE COMPLETO';
+      });
+      numero.addEventListener('input', () => {
+        const limpio = numero.value.replace(/\D/g, '').slice(0, 16);
+        numero.value = limpio.replace(/(.{4})/g, '$1 ').trim();
+        const visible = numero.value || '•••• •••• •••• ••••';
+        document.getElementById('card-preview-number').textContent = visible;
+      });
+      expira.addEventListener('input', () => {
+        expira.value = formatearExpiracion(expira.value);
+        document.getElementById('card-preview-exp').textContent = expira.value || 'MM/AA';
+      });
+    }
+
+    function actualizarVistaPrevia() {
+      const alumno = document.getElementById('pago-alumno').value || '-';
+      const paquete = document.getElementById('pago-paquete');
+      const concepto = paquete.selectedIndex > 0 ? paquete.options[paquete.selectedIndex].text : '-';
+      const metodo = document.getElementById('metodo-pago').value || '-';
+      const monto = document.getElementById('monto').value || '$0 MXN';
+      document.getElementById('preview-alumno').textContent = alumno;
+      document.getElementById('preview-concepto').textContent = concepto;
+      document.getElementById('preview-metodo').textContent = metodo;
+      document.getElementById('preview-total').textContent = monto;
+    }
+
+    document.getElementById('pago-alumno').addEventListener('change', actualizarVistaPrevia);
+
     function registrarPago(event) {
       event.preventDefault();
       const alumno = document.getElementById('pago-alumno').value;
@@ -119,30 +242,127 @@
       const paqueteTexto = paquete.options[paquete.selectedIndex].text;
       const metodo = document.getElementById('metodo-pago').value;
       const monto = document.getElementById('monto').value;
-      const mensaje = document.getElementById('mensaje-pago');
-      // Construir detalle según el método
-      let detalle = '';
+      const folio = crearFolio('REC');
+      const fecha = new Date();
+      const detalle = obtenerDetalleMetodo(metodo);
+
+      ultimoRecibo = {
+        folio,
+        fechaISO: fecha.toISOString(),
+        fechaTexto: fecha.toLocaleString('es-MX'),
+        alumno,
+        concepto: paqueteTexto,
+        metodo,
+        monto,
+        detalle
+      };
+
+      const pagos = JSON.parse(localStorage.getItem('pagosRegistrados') || '[]');
+      pagos.push(ultimoRecibo);
+      localStorage.setItem('pagosRegistrados', JSON.stringify(pagos));
+
+      document.getElementById('preview-folio').textContent = `Folio: ${folio}`;
+      document.getElementById('mensaje-pago').textContent = `Pago registrado correctamente. Folio ${folio}. Puedes descargar el recibo en PDF.`;
+      document.getElementById('mensaje-pago').style.display = 'block';
+      document.getElementById('recibo-actions').style.display = 'flex';
+    }
+
+    function obtenerDetalleMetodo(metodo) {
       if (metodo === 'Tarjeta') {
         const nombre = document.getElementById('pago-tarjeta-nombre').value;
-        const numero = document.getElementById('pago-tarjeta-numero').value;
-        detalle = `Tarjeta terminada en ${numero.slice(-4)} a nombre de ${nombre}`;
-      } else if (metodo === 'Efectivo') {
-        detalle = document.getElementById('pago-detalles').innerText;
-      } else if (metodo === 'Transferencia') {
-        const ref = document.getElementById('pago-transfer-ref').value;
-        detalle = `Referencia ${ref}`;
+        const numero = document.getElementById('pago-tarjeta-numero').value.replace(/\D/g, '');
+        return `Tarjeta terminada en ${numero.slice(-4)} a nombre de ${nombre}`;
       }
-      mensaje.textContent = `Pago registrado: ${alumno} – ${paqueteTexto} por ${monto} (${metodo}). ${detalle}.`;
-      mensaje.style.display = 'block';
-      event.target.reset();
-      document.getElementById('monto').value = '';
-      document.getElementById('pago-detalles').style.display = 'none';
-      document.getElementById('pago-detalles').innerHTML = '';
+      if (metodo === 'Efectivo') {
+        return `Orden ${document.getElementById('pago-orden').value}`;
+      }
+      if (metodo === 'Transferencia') {
+        return `Referencia ${document.getElementById('pago-transfer-ref').value}`;
+      }
+      return '';
+    }
+
+    function descargarUltimoRecibo() {
+      if (!ultimoRecibo) return;
+      generarReciboPDF(ultimoRecibo);
+    }
+
+    function generarReciboPDF(recibo) {
+      const jsPDF = window.jspdf && window.jspdf.jsPDF;
+      if (!jsPDF) {
+        abrirReciboImprimible(recibo);
+        return;
+      }
+
+      const doc = new jsPDF();
+      doc.setFillColor(22, 119, 199);
+      doc.rect(0, 0, 210, 34, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(20);
+      doc.text('AquAgenda', 16, 20);
+      doc.setFontSize(11);
+      doc.text('Recibo de pago', 160, 14);
+      doc.text(recibo.folio, 160, 22);
+
+      doc.setTextColor(23, 50, 77);
+      doc.setFontSize(12);
+      doc.text(`Fecha: ${recibo.fechaTexto}`, 16, 48);
+      doc.text(`Alumno: ${recibo.alumno}`, 16, 60);
+      doc.text(`Concepto: ${recibo.concepto}`, 16, 72);
+      doc.text(`Metodo de pago: ${recibo.metodo}`, 16, 84);
+      doc.text(`Detalle: ${recibo.detalle}`, 16, 96);
+
+      doc.setFillColor(234, 246, 255);
+      doc.roundedRect(16, 112, 178, 34, 3, 3, 'F');
+      doc.setFontSize(13);
+      doc.text('Total pagado', 24, 126);
+      doc.setFontSize(22);
+      doc.text(`${recibo.monto} MXN`, 24, 139);
+
+      doc.setFontSize(10);
+      doc.setTextColor(90, 110, 130);
+      doc.text('Este recibo es para control interno de la escuela. No es factura fiscal.', 16, 168);
+      doc.text('Los Mochis, Sinaloa, Mexico', 16, 176);
+      doc.save(`${recibo.folio}.pdf`);
+    }
+
+    function abrirReciboImprimible(recibo) {
+      const win = window.open('', '_blank');
+      win.document.write(`
+        <html><head><title>${recibo.folio}</title></head>
+        <body style="font-family:Arial,sans-serif;padding:32px;color:#17324d;">
+          <h1>AquAgenda</h1>
+          <h2>Recibo de pago</h2>
+          <p><strong>Folio:</strong> ${recibo.folio}</p>
+          <p><strong>Fecha:</strong> ${recibo.fechaTexto}</p>
+          <p><strong>Alumno:</strong> ${recibo.alumno}</p>
+          <p><strong>Concepto:</strong> ${recibo.concepto}</p>
+          <p><strong>Metodo:</strong> ${recibo.metodo}</p>
+          <p><strong>Detalle:</strong> ${recibo.detalle}</p>
+          <h2>Total: ${recibo.monto} MXN</h2>
+          <p>Este recibo es para control interno. No es factura fiscal.</p>
+        </body></html>
+      `);
+      win.document.close();
+      win.print();
+    }
+
+    function crearFolio(prefijo) {
+      return `${prefijo}-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
+    }
+
+    function formatearExpiracion(valor) {
+      const limpio = valor.replace(/\D/g, '').slice(0, 4);
+      if (limpio.length <= 2) return limpio;
+      return `${limpio.slice(0, 2)}/${limpio.slice(2)}`;
     }
   </script>
+
   <footer>
-    <p>&copy; 2025 AquaAgenda – Escuela de Natación</p>
-    <p>Los Mochis, Sinaloa, México</p>
+    <p>&copy; 2025 AquAgenda - Escuela de Natacion</p>
+    <p>Los Mochis, Sinaloa, Mexico</p>
   </footer>
 </body>
 </html>
+
+

@@ -1,228 +1,497 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AquaAgenda – Comprar Paquetes</title>
+  <title>AquAgenda - Comprar Paquetes</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
 <body>
   <header>
     <div class="logo">
-      <a href="javascript:history.back()"><img src="logo.png" alt="AquaAgenda" /></a>
+      <a href="home_cliente.html"><img src="logo.png" alt="AquAgenda" /></a>
     </div>
     <nav>
       <ul>
-        <li><a href="javascript:history.back()">Regresar</a></li>
-        <li><a href="index.html" class="nav-btn" onclick="localStorage.removeItem('usuario')">Cerrar sesión</a></li>
+        <li><a href="home_cliente.html">Panel</a></li>
+        <li class="profile-menu">
+          <button type="button" class="profile-trigger" onclick="toggleAccountMenu()" aria-label="Abrir menu de cuenta" aria-expanded="false">
+            <i class="fas fa-user"></i>
+          </button>
+          <div id="profile-dropdown" class="profile-dropdown" style="display:none;">
+            <div class="profile-summary">
+              <span class="profile-summary-icon"><i class="fas fa-user"></i></span>
+              <span>
+                <strong id="profile-menu-name">Cliente</strong>
+                <small id="profile-menu-user">@usuario</small>
+              </span>
+            </div>
+            <a href="mi_cuenta.html"><i class="fas fa-user-gear"></i> Mi cuenta</a>
+            <a href="historial_cliente.html"><i class="fas fa-list-alt"></i> Mi historial</a>
+          </div>
+        </li>
+        <li><a href="index.html" class="nav-btn" onclick="localStorage.removeItem('usuario')">Cerrar sesion</a></li>
       </ul>
     </nav>
   </header>
-  <section class="section">
-    <h2 class="section-title">Comprar paquetes de clases</h2>
-    <p style="max-width:700px;margin:0 auto 1.5rem;text-align:center;">
-      Selecciona el paquete que deseas adquirir. Esta demo no realiza pagos reales, pero simula la experiencia completa de compra.
-    </p>
-    <!-- Lista de paquetes disponibles en formato tarjeta -->
-    <div id="paquetes-grid" class="card-grid">
-      <div class="card">
-        <h3>1 clase</h3>
-        <p>Acceso a 1 clase</p>
-        <p>Expira en 7 días</p>
-        <p><strong>$220 MXN</strong></p>
-        <button type="button" class="form-submit" onclick="seleccionarPaquete('1 clase', 220)">Comprar</button>
-      </div>
-      <div class="card">
-        <h3>5 clases</h3>
-        <p>Acceso a 5 clases</p>
-        <p>Expira en 15 días</p>
-        <p><strong>$1,100 MXN</strong></p>
-        <button type="button" class="form-submit" onclick="seleccionarPaquete('5 clases', 1100)">Comprar</button>
-      </div>
-      <div class="card">
-        <h3>10 clases</h3>
-        <p>Acceso a 10 clases</p>
-        <p>Expira en 30 días</p>
-        <p><strong>$2,200 MXN</strong></p>
-        <button type="button" class="form-submit" onclick="seleccionarPaquete('10 clases', 2200)">Comprar</button>
-      </div>
-      <div class="card">
-        <h3>15 clases</h3>
-        <p>Acceso a 15 clases</p>
-        <p>Expira en 30 días</p>
-        <p><strong>$3,300 MXN</strong></p>
-        <button type="button" class="form-submit" onclick="seleccionarPaquete('15 clases', 3300)">Comprar</button>
-      </div>
-      <div class="card">
-        <h3>30 clases</h3>
-        <p>Acceso a 30 clases</p>
-        <p>Expira en 60 días</p>
-        <p><strong>$6,600 MXN</strong></p>
-        <button type="button" class="form-submit" onclick="seleccionarPaquete('30 clases', 6600)">Comprar</button>
-      </div>
+
+  <section class="section buy-packages-page">
+    <div class="page-heading">
+      <span class="eyebrow">Clases disponibles</span>
+      <h2 class="section-title">Comprar paquetes</h2>
+      <p>Elige un paquete, registra el pago y descarga tu recibo. Las clases se agregan automáticamente a tu saldo.</p>
     </div>
 
-    <!-- Formulario para proceder al pago del paquete seleccionado -->
-    <div id="form-compra" class="form-container" style="display:none; margin-top:2rem;">
-      <h3>Proceder a la compra</h3>
-      <p id="detalle-paquete" style="margin-bottom:1rem;"></p>
-      <form onsubmit="finalizarCompra(event)">
-        <div class="form-group">
-          <label for="metodo-compra">Método de pago</label>
-          <select id="metodo-compra" onchange="actualizarCamposMetodoCompra()" required>
-            <option value="" disabled selected>Selecciona un método</option>
-            <option>Efectivo</option>
-            <option>Tarjeta</option>
-            <option>Transferencia</option>
-          </select>
+    <div id="paquetes-grid" class="package-store-grid">
+      <article class="package-store-card">
+        <div class="package-card-top">
+          <span class="package-badge">Flexible</span>
+          <i class="fas fa-person-swimming"></i>
         </div>
-        <div id="campos-metodo-compra"></div>
-        <div class="form-group">
-          <label for="monto-compra">Total</label>
-          <input type="text" id="monto-compra" readonly />
+        <h3>1 clase</h3>
+        <p class="package-price">$220 <span>MXN</span></p>
+        <dl class="package-details">
+          <div><dt>Incluye</dt><dd>1 clase</dd></div>
+          <div><dt>Vigencia</dt><dd>7 días</dd></div>
+        </dl>
+        <button type="button" class="form-submit" onclick="seleccionarPaquete('1 clase', 220, 1)">Comprar</button>
+      </article>
+
+      <article class="package-store-card">
+        <div class="package-card-top">
+          <span class="package-badge">Inicio</span>
+          <i class="fas fa-water"></i>
         </div>
-        <div class="form-actions">
-          <button type="submit" class="form-submit">Pagar</button>
-          <button type="button" class="form-submit" style="background:var(--accent-color);color:var(--dark-color);" onclick="cancelarCompra()">Cancelar</button>
+        <h3>5 clases</h3>
+        <p class="package-price">$1,100 <span>MXN</span></p>
+        <dl class="package-details">
+          <div><dt>Incluye</dt><dd>5 clases</dd></div>
+          <div><dt>Vigencia</dt><dd>15 días</dd></div>
+        </dl>
+        <button type="button" class="form-submit" onclick="seleccionarPaquete('5 clases', 1100, 5)">Comprar</button>
+      </article>
+
+      <article class="package-store-card recommended">
+        <div class="package-card-top">
+          <span class="package-badge">Recomendado</span>
+          <i class="fas fa-star"></i>
         </div>
-      </form>
-      <div id="mensaje-compra" class="message" style="display:none;"></div>
+        <h3>10 clases</h3>
+        <p class="package-price">$2,200 <span>MXN</span></p>
+        <dl class="package-details">
+          <div><dt>Incluye</dt><dd>10 clases</dd></div>
+          <div><dt>Vigencia</dt><dd>30 días</dd></div>
+        </dl>
+        <button type="button" class="form-submit" onclick="seleccionarPaquete('10 clases', 2200, 10)">Comprar</button>
+      </article>
+
+      <article class="package-store-card">
+        <div class="package-card-top">
+          <span class="package-badge">Constancia</span>
+          <i class="fas fa-calendar-check"></i>
+        </div>
+        <h3>15 clases</h3>
+        <p class="package-price">$3,300 <span>MXN</span></p>
+        <dl class="package-details">
+          <div><dt>Incluye</dt><dd>15 clases</dd></div>
+          <div><dt>Vigencia</dt><dd>30 días</dd></div>
+        </dl>
+        <button type="button" class="form-submit" onclick="seleccionarPaquete('15 clases', 3300, 15)">Comprar</button>
+      </article>
+
+      <article class="package-store-card">
+        <div class="package-card-top">
+          <span class="package-badge">Mayor saldo</span>
+          <i class="fas fa-layer-group"></i>
+        </div>
+        <h3>30 clases</h3>
+        <p class="package-price">$6,600 <span>MXN</span></p>
+        <dl class="package-details">
+          <div><dt>Incluye</dt><dd>30 clases</dd></div>
+          <div><dt>Vigencia</dt><dd>60 días</dd></div>
+        </dl>
+        <button type="button" class="form-submit" onclick="seleccionarPaquete('30 clases', 6600, 30)">Comprar</button>
+      </article>
+    </div>
+
+    <div id="form-compra" class="payment-layout" style="display:none; margin-top:2rem;">
+      <div class="form-container payment-form">
+        <h3>Proceder a la compra</h3>
+        <p id="detalle-paquete" style="margin-bottom:1rem;"></p>
+        <form onsubmit="finalizarCompra(event)">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="metodo-compra">Metodo de pago</label>
+              <select id="metodo-compra" onchange="actualizarCamposMetodoCompra()" required>
+                <option value="" disabled selected>Selecciona un metodo</option>
+                <option>Efectivo</option>
+                <option>Tarjeta</option>
+                <option>Transferencia</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="monto-compra">Total</label>
+              <input type="text" id="monto-compra" readonly />
+            </div>
+          </div>
+          <div id="campos-metodo-compra"></div>
+          <div class="form-actions">
+            <button type="submit" class="form-submit">Pagar</button>
+            <button type="button" class="form-submit form-submit-secondary" onclick="cancelarCompra()">Cancelar</button>
+          </div>
+        </form>
+        <div id="mensaje-compra" class="message" style="display:none;"></div>
+        <div id="recibo-actions" class="receipt-actions" style="display:none;">
+          <button type="button" class="form-submit" onclick="descargarUltimoRecibo()">
+            <i class="fas fa-file-pdf"></i> Descargar recibo PDF
+          </button>
+          <a class="form-submit form-submit-secondary" href="historial_cliente.html">Ver historial</a>
+        </div>
+      </div>
+
+      <aside class="receipt-preview">
+        <h3>Vista previa del recibo</h3>
+        <p class="receipt-folio" id="preview-folio">Folio: pendiente</p>
+        <dl>
+          <div>
+            <dt>Paquete</dt>
+            <dd id="preview-paquete">-</dd>
+          </div>
+          <div>
+            <dt>Clases</dt>
+            <dd id="preview-clases">0</dd>
+          </div>
+          <div>
+            <dt>Metodo</dt>
+            <dd id="preview-metodo">-</dd>
+          </div>
+          <div>
+            <dt>Total</dt>
+            <dd id="preview-total">$0 MXN</dd>
+          </div>
+        </dl>
+        <p class="receipt-note">Recibo de pago para control interno. No es factura fiscal.</p>
+      </aside>
     </div>
   </section>
 
-  <!-- Script que comprueba si hay un paquete en localStorage al cargar la página. Si existe,
-       llama a seleccionarPaquete para precargar el formulario. Después limpia el almacenamiento. -->
   <script>
+    let paqueteSeleccionado = null;
+    let ultimoRecibo = null;
+
     document.addEventListener('DOMContentLoaded', function() {
+      hydrateAccountMenu();
       const nombre = localStorage.getItem('pkgNombre');
       const precio = localStorage.getItem('pkgPrecio');
       if (nombre && precio) {
-        seleccionarPaquete(nombre, parseFloat(precio));
+        seleccionarPaquete(nombre, parseFloat(precio), obtenerClasesDesdePaquete(nombre));
         localStorage.removeItem('pkgNombre');
         localStorage.removeItem('pkgPrecio');
       }
     });
-  </script>
-  <script>
-    // Variables globales para paquete seleccionado
-    let paqueteSeleccionado = null;
 
-    // Muestra el formulario de compra con los datos del paquete
-    function seleccionarPaquete(nombre, precio) {
-      paqueteSeleccionado = { nombre, precio };
-      const detalle = document.getElementById('detalle-paquete');
-      const montoInput = document.getElementById('monto-compra');
-      detalle.textContent = `${nombre} – $${precio.toLocaleString('es-MX')} MXN`;
-      montoInput.value = `$${precio.toLocaleString('es-MX')}`;
-      document.getElementById('form-compra').style.display = 'block';
+    function seleccionarPaquete(nombre, precio, clases) {
+      paqueteSeleccionado = { nombre, precio, clases };
+      document.getElementById('detalle-paquete').textContent = `${nombre} - $${precio.toLocaleString('es-MX')} MXN`;
+      document.getElementById('monto-compra').value = `$${precio.toLocaleString('es-MX')}`;
+      document.getElementById('form-compra').style.display = 'grid';
       document.getElementById('campos-metodo-compra').innerHTML = '';
       document.getElementById('metodo-compra').value = '';
       document.getElementById('mensaje-compra').style.display = 'none';
-      // Desplazar al formulario
+      document.getElementById('recibo-actions').style.display = 'none';
+      document.getElementById('preview-folio').textContent = 'Folio: pendiente';
+      actualizarVistaPreviaCompra();
       document.getElementById('form-compra').scrollIntoView({ behavior: 'smooth' });
     }
 
-    // Muestra campos adicionales según el método de pago seleccionado
     function actualizarCamposMetodoCompra() {
       const metodo = document.getElementById('metodo-compra').value;
       const cont = document.getElementById('campos-metodo-compra');
       cont.innerHTML = '';
+
       if (metodo === 'Tarjeta') {
         cont.innerHTML = `
-          <div class="form-group">
-            <label for="tarjeta-nombre">Nombre en tarjeta</label>
-            <input type="text" id="tarjeta-nombre" placeholder="Nombre completo" required />
-          </div>
-          <div class="form-group">
-            <label for="tarjeta-numero">Número de tarjeta</label>
-            <input type="text" id="tarjeta-numero" placeholder="XXXX XXXX XXXX XXXX" required />
-          </div>
-          <div class="form-group" style="display:flex; gap:1rem;">
-            <div style="flex:1;">
-              <label for="tarjeta-expira">Fecha de expiración</label>
-              <input type="month" id="tarjeta-expira" required />
+          <div class="card-payment-panel">
+            <div class="card-preview">
+              <div class="card-preview-top">
+                <span>AquAgenda</span>
+                <i class="fas fa-credit-card"></i>
+              </div>
+              <div class="card-preview-number" id="compra-card-preview-number">0000 0000 0000 0000</div>
+              <div class="card-preview-bottom">
+                <span id="compra-card-preview-name">NOMBRE COMPLETO</span>
+                <span id="compra-card-preview-exp">MM/AA</span>
+              </div>
             </div>
-            <div style="flex:1;">
-              <label for="tarjeta-cvv">CVV</label>
-              <input type="text" id="tarjeta-cvv" placeholder="123" required />
+            <div class="card-fields">
+              <div class="form-group card-field-full">
+                <label for="tarjeta-nombre">Nombre en tarjeta</label>
+                <input type="text" id="tarjeta-nombre" placeholder="Nombre completo" autocomplete="cc-name" required />
+              </div>
+              <div class="form-group card-field-full">
+                <label for="tarjeta-numero">Numero de tarjeta</label>
+                <input type="text" id="tarjeta-numero" placeholder="0000 0000 0000 0000" inputmode="numeric" autocomplete="cc-number" maxlength="19" required />
+              </div>
+              <div class="form-group">
+                <label for="tarjeta-expira">Expiracion</label>
+                <input type="text" id="tarjeta-expira" placeholder="MM/AA" inputmode="numeric" autocomplete="cc-exp" maxlength="5" required />
+              </div>
+              <div class="form-group">
+                <label for="tarjeta-cvv">CVV</label>
+                <input type="password" id="tarjeta-cvv" placeholder="123" inputmode="numeric" autocomplete="cc-csc" maxlength="4" required />
+              </div>
             </div>
           </div>
         `;
+        configurarTarjetaCompra();
       } else if (metodo === 'Efectivo') {
-        const orden = 'ORD-' + Math.floor(10000 + Math.random() * 90000);
+        const orden = crearFolio('ORD');
         cont.innerHTML = `
-          <div class="form-group">
-            <label>Número de orden</label>
-            <input type="text" id="pago-orden-compra" value="${orden}" readonly />
-            <small>Presenta este número al pagar en caja.</small>
+          <div class="payment-note">
+            <i class="fas fa-cash-register"></i>
+            <div>
+              <strong>Orden de cobro: ${orden}</strong>
+              <p>Presenta este numero al pagar en caja.</p>
+              <input type="hidden" id="pago-orden-compra" value="${orden}" />
+            </div>
           </div>
         `;
       } else if (metodo === 'Transferencia') {
         cont.innerHTML = `
-          <div class="form-group">
-            <label for="pago-referencia-compra">Referencia de transferencia</label>
-            <input type="text" id="pago-referencia-compra" placeholder="REF123456" required />
+          <div class="payment-note">
+            <i class="fas fa-building-columns"></i>
+            <div>
+              <strong>Datos para transferencia</strong>
+              <p>Cuenta 1234567890 del banco XYZ. Captura la referencia y adjunta el comprobante.</p>
+            </div>
           </div>
-          <div class="form-group">
-            <label for="pago-comprobante-compra">Comprobante de pago</label>
-            <input type="file" id="pago-comprobante-compra" accept="image/*,application/pdf" required />
+          <div class="form-row">
+            <div class="form-group">
+              <label for="pago-referencia-compra">Referencia de transferencia</label>
+              <input type="text" id="pago-referencia-compra" placeholder="REF123456" required />
+            </div>
+            <div class="form-group">
+              <label for="pago-comprobante-compra">Comprobante de pago</label>
+              <input type="file" id="pago-comprobante-compra" accept="image/*,application/pdf" required />
+            </div>
           </div>
         `;
       }
+      actualizarVistaPreviaCompra();
     }
 
-    // Cancela la compra y oculta el formulario
+    function configurarTarjetaCompra() {
+      const nombre = document.getElementById('tarjeta-nombre');
+      const numero = document.getElementById('tarjeta-numero');
+      const expira = document.getElementById('tarjeta-expira');
+      nombre.addEventListener('input', () => {
+        document.getElementById('compra-card-preview-name').textContent = nombre.value.trim().toUpperCase() || 'NOMBRE COMPLETO';
+      });
+      numero.addEventListener('input', () => {
+        const limpio = numero.value.replace(/\D/g, '').slice(0, 16);
+        numero.value = limpio.replace(/(.{4})/g, '$1 ').trim();
+        document.getElementById('compra-card-preview-number').textContent = numero.value || '0000 0000 0000 0000';
+      });
+      expira.addEventListener('input', () => {
+        expira.value = formatearExpiracionCompra(expira.value);
+        document.getElementById('compra-card-preview-exp').textContent = expira.value || 'MM/AA';
+      });
+    }
+
+    function finalizarCompra(event) {
+      event.preventDefault();
+      const metodo = document.getElementById('metodo-compra').value;
+      const folio = crearFolio('REC');
+      const fecha = new Date();
+      const detalle = obtenerDetalleMetodo(metodo);
+      const usuario = obtenerUsuarioActual();
+
+      ultimoRecibo = {
+        folio,
+        cliente: usuario.usuario,
+        correoCliente: usuario.correo,
+        nombreCliente: usuario.nombre || usuario.usuario,
+        paquete: paqueteSeleccionado.nombre,
+        clases: paqueteSeleccionado.clases,
+        monto: paqueteSeleccionado.precio,
+        montoTexto: `$${paqueteSeleccionado.precio.toLocaleString('es-MX')}`,
+        metodo,
+        detalle,
+        fecha: fecha.toISOString().split('T')[0],
+        fechaTexto: fecha.toLocaleString('es-MX')
+      };
+
+      const compras = JSON.parse(localStorage.getItem('compras') || '[]');
+      compras.push(ultimoRecibo);
+      localStorage.setItem('compras', JSON.stringify(compras));
+
+      const disponibles = parseInt(localStorage.getItem('clasesDisponibles') || '0', 10);
+      localStorage.setItem('clasesDisponibles', String(disponibles + paqueteSeleccionado.clases));
+
+      document.getElementById('preview-folio').textContent = `Folio: ${folio}`;
+      document.getElementById('mensaje-compra').textContent = `Compra registrada. Se agregaron ${paqueteSeleccionado.clases} clases a tu cuenta. Folio ${folio}.`;
+      document.getElementById('mensaje-compra').style.display = 'block';
+      document.getElementById('recibo-actions').style.display = 'flex';
+    }
+
+    function obtenerDetalleMetodo(metodo) {
+      if (metodo === 'Tarjeta') {
+        const num = document.getElementById('tarjeta-numero').value.replace(/\D/g, '');
+        return `Tarjeta terminada en ${num.slice(-4)}`;
+      }
+      if (metodo === 'Efectivo') {
+        return `Orden ${document.getElementById('pago-orden-compra').value}`;
+      }
+      if (metodo === 'Transferencia') {
+        return `Referencia ${document.getElementById('pago-referencia-compra').value}`;
+      }
+      return '';
+    }
+
+    function descargarUltimoRecibo() {
+      if (!ultimoRecibo) return;
+      generarReciboPDF(ultimoRecibo);
+    }
+
+    function generarReciboPDF(recibo) {
+      const jsPDF = window.jspdf && window.jspdf.jsPDF;
+      if (!jsPDF) {
+        abrirReciboImprimible(recibo);
+        return;
+      }
+      const doc = new jsPDF();
+      doc.setFillColor(22, 119, 199);
+      doc.rect(0, 0, 210, 34, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(20);
+      doc.text('AquAgenda', 16, 20);
+      doc.setFontSize(11);
+      doc.text('Recibo de pago', 160, 14);
+      doc.text(recibo.folio, 160, 22);
+      doc.setTextColor(23, 50, 77);
+      doc.setFontSize(12);
+      doc.text(`Fecha: ${recibo.fechaTexto}`, 16, 48);
+      doc.text(`Cliente: ${recibo.nombreCliente}`, 16, 60);
+      doc.text(`Paquete: ${recibo.paquete}`, 16, 72);
+      doc.text(`Clases agregadas: ${recibo.clases}`, 16, 84);
+      doc.text(`Metodo de pago: ${recibo.metodo}`, 16, 96);
+      doc.text(`Detalle: ${recibo.detalle}`, 16, 108);
+      doc.setFillColor(234, 246, 255);
+      doc.roundedRect(16, 124, 178, 34, 3, 3, 'F');
+      doc.setFontSize(13);
+      doc.text('Total pagado', 24, 138);
+      doc.setFontSize(22);
+      doc.text(`${recibo.montoTexto} MXN`, 24, 151);
+      doc.setFontSize(10);
+      doc.setTextColor(90, 110, 130);
+      doc.text('Este recibo es para control interno de la escuela. No es factura fiscal.', 16, 178);
+      doc.text('Los Mochis, Sinaloa, Mexico', 16, 186);
+      doc.save(`${recibo.folio}.pdf`);
+    }
+
+    function abrirReciboImprimible(recibo) {
+      const win = window.open('', '_blank');
+      win.document.write(`
+        <html><head><title>${recibo.folio}</title></head>
+        <body style="font-family:Arial,sans-serif;padding:32px;color:#17324d;">
+          <h1>AquAgenda</h1>
+          <h2>Recibo de pago</h2>
+          <p><strong>Folio:</strong> ${recibo.folio}</p>
+          <p><strong>Fecha:</strong> ${recibo.fechaTexto}</p>
+          <p><strong>Cliente:</strong> ${recibo.nombreCliente}</p>
+          <p><strong>Paquete:</strong> ${recibo.paquete}</p>
+          <p><strong>Clases agregadas:</strong> ${recibo.clases}</p>
+          <p><strong>Metodo:</strong> ${recibo.metodo}</p>
+          <p><strong>Detalle:</strong> ${recibo.detalle}</p>
+          <h2>Total: ${recibo.montoTexto} MXN</h2>
+          <p>Este recibo es para control interno. No es factura fiscal.</p>
+        </body></html>
+      `);
+      win.document.close();
+      win.print();
+    }
+
     function cancelarCompra() {
       document.getElementById('form-compra').style.display = 'none';
       document.getElementById('campos-metodo-compra').innerHTML = '';
       document.getElementById('metodo-compra').value = '';
       document.getElementById('mensaje-compra').style.display = 'none';
+      document.getElementById('recibo-actions').style.display = 'none';
     }
 
-    // Finaliza la compra mostrando un mensaje de confirmación
-    function finalizarCompra(event) {
-      event.preventDefault();
-      const metodo = document.getElementById('metodo-compra').value;
-      let detallesMetodo = '';
-      if (metodo === 'Tarjeta') {
-        const num = document.getElementById('tarjeta-numero').value;
-        const ultimos = num.slice(-4);
-        detallesMetodo = 'Tarjeta terminada en ' + ultimos;
-      } else if (metodo === 'Efectivo') {
-        detallesMetodo = document.getElementById('pago-orden-compra').value;
-      } else if (metodo === 'Transferencia') {
-        detallesMetodo = document.getElementById('pago-referencia-compra').value;
-      }
-      const mensaje = document.getElementById('mensaje-compra');
-      mensaje.textContent = `Compra realizada: ${paqueteSeleccionado.nombre} – $${paqueteSeleccionado.precio.toLocaleString('es-MX')} MXN por ${metodo}. ${detallesMetodo ? 'Detalles: ' + detallesMetodo + '.' : ''} Gracias por tu compra.`;
-      mensaje.style.display = 'block';
-      // Reset form fields except package selection
-      event.target.reset();
-      document.getElementById('campos-metodo-compra').innerHTML = '';
+    function actualizarVistaPreviaCompra() {
+      document.getElementById('preview-paquete').textContent = paqueteSeleccionado ? paqueteSeleccionado.nombre : '-';
+      document.getElementById('preview-clases').textContent = paqueteSeleccionado ? paqueteSeleccionado.clases : '0';
+      document.getElementById('preview-metodo').textContent = document.getElementById('metodo-compra').value || '-';
+      document.getElementById('preview-total').textContent = paqueteSeleccionado ? `$${paqueteSeleccionado.precio.toLocaleString('es-MX')}` : '$0 MXN';
+    }
 
-      // Guardar la compra en localStorage para facturación futura
+    function obtenerUsuarioActual() {
       try {
-        const usuarioStr = localStorage.getItem('usuario');
-        if (usuarioStr && paqueteSeleccionado) {
-          const usuario = JSON.parse(usuarioStr);
-          const compras = JSON.parse(localStorage.getItem('compras') || '[]');
-          compras.push({
-            cliente: usuario.usuario,
-            paquete: paqueteSeleccionado.nombre,
-            monto: paqueteSeleccionado.precio,
-            fecha: new Date().toISOString().split('T')[0]
-          });
-          localStorage.setItem('compras', JSON.stringify(compras));
-        }
+        return JSON.parse(localStorage.getItem('usuario') || '{}');
       } catch (err) {
-        console.error('Error al guardar la compra:', err);
+        return {};
       }
     }
+
+    function obtenerClasesDesdePaquete(nombre) {
+      const match = nombre.match(/\d+/);
+      return match ? parseInt(match[0], 10) : 0;
+    }
+
+    function formatearExpiracionCompra(valor) {
+      const limpio = valor.replace(/\D/g, '').slice(0, 4);
+      if (limpio.length <= 2) return limpio;
+      return `${limpio.slice(0, 2)}/${limpio.slice(2)}`;
+    }
+
+    function crearFolio(prefijo) {
+      return `${prefijo}-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
+    }
+
+    function toggleAccountMenu() {
+      const dropdown = document.getElementById('profile-dropdown');
+      const trigger = document.querySelector('.profile-trigger');
+      const open = dropdown.style.display === 'none';
+      dropdown.style.display = open ? 'block' : 'none';
+      trigger.setAttribute('aria-expanded', String(open));
+    }
+
+    function hydrateAccountMenu() {
+      const usuario = obtenerUsuarioActual();
+      document.getElementById('profile-menu-name').textContent = usuario.nombre || 'Cliente';
+      document.getElementById('profile-menu-user').textContent = `@${usuario.usuario || 'usuario'}`;
+      renderProfilePhoto();
+    }
+
+    function renderProfilePhoto() {
+      const foto = localStorage.getItem('fotoPerfilCliente');
+      if (!foto) return;
+      const contenido = `<img src="${foto}" alt="Foto de perfil" />`;
+      const trigger = document.querySelector('.profile-trigger');
+      const summary = document.querySelector('.profile-summary-icon');
+      if (trigger) trigger.innerHTML = contenido;
+      if (summary) summary.innerHTML = contenido;
+    }
+
+    document.addEventListener('click', (event) => {
+      const menu = document.querySelector('.profile-menu');
+      const dropdown = document.getElementById('profile-dropdown');
+      const trigger = document.querySelector('.profile-trigger');
+      if (menu && dropdown && !menu.contains(event.target)) {
+        dropdown.style.display = 'none';
+        trigger.setAttribute('aria-expanded', 'false');
+      }
+    });
   </script>
+
   <footer>
-    <p>&copy; 2025 AquaAgenda – Escuela de Natación</p>
-    <p>Los Mochis, Sinaloa, México</p>
+    <p>&copy; 2025 AquAgenda - Escuela de Natacion</p>
+    <p>Los Mochis, Sinaloa, Mexico</p>
   </footer>
 </body>
 </html>
+
+

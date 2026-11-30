@@ -1,37 +1,38 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AquaAgenda – Notas de Progreso</title>
+  <title>AquAgenda - Notas al administrador</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <header>
     <div class="logo">
-      <a href="javascript:history.back()"><img src="logo.png" alt="AquaAgenda" /></a>
+      <a href="home_instructor.html"><img src="logo.png" alt="AquAgenda" /></a>
     </div>
     <nav>
       <ul>
-        <li><a href="javascript:history.back()">Regresar</a></li>
-        <li><a href="login.html">Cerrar sesión</a></li>
+        <li><a href="home_instructor.html">Panel</a></li>
+        <li><a href="login.html">Cerrar sesion</a></li>
       </ul>
     </nav>
   </header>
   <section class="section">
-    <h2 class="section-title">Registrar notas de progreso</h2>
-    <p style="max-width:700px;margin:0 auto 1.5rem;text-align:center;">
-      Los instructores pueden registrar observaciones y recomendaciones sobre el avance de cada alumno. Selecciona el alumno y la fecha de la clase para escribir tus notas. Esta demo no almacena datos permanentemente.
+    <h2 class="section-title">Enviar notas al administrador</h2>
+    <p style="max-width:760px;margin:0 auto 1.5rem;text-align:center;">
+      Usa este formulario para enviar comentarios, observaciones o notas de progreso al administrador. El instructor no tiene contacto directo con padres o tutores desde el sistema.
     </p>
     <div class="form-container">
-      <form onsubmit="guardarProgreso(event)">
+      <form onsubmit="enviarNota(event)">
         <div class="form-group">
           <label for="progreso-alumno">Alumno</label>
           <select id="progreso-alumno" required>
             <option value="" disabled selected>Selecciona un alumno</option>
-            <option>Pedro Gómez</option>
-            <option>María López</option>
+            <option>Pedro Gomez</option>
+            <option>Maria Lopez</option>
+            <option>Lucia Hernandez</option>
           </select>
         </div>
         <div class="form-group">
@@ -39,32 +40,43 @@
           <input type="date" id="progreso-fecha" required />
         </div>
         <div class="form-group">
-          <label for="progreso-notas">Observaciones y recomendaciones</label>
-          <textarea id="progreso-notas" rows="4" placeholder="Escribe tus notas sobre el progreso del alumno"></textarea>
+          <label for="tipo-nota">Tipo de mensaje</label>
+          <select id="tipo-nota" required>
+            <option value="" disabled selected>Selecciona una opcion</option>
+            <option>Nota de progreso</option>
+            <option>Comentario general</option>
+            <option>Situacion a revisar</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="progreso-notas">Mensaje para administracion</label>
+          <textarea id="progreso-notas" rows="5" placeholder="Escribe la nota que revisara el administrador" required></textarea>
         </div>
         <div class="form-actions">
-          <button type="submit" class="form-submit">Guardar notas</button>
-          <a href="javascript:history.back()" class="form-submit" style="background:var(--accent-color);color:var(--dark-color);text-decoration:none;text-align:center;">Cancelar</a>
+          <button type="submit" class="form-submit">Enviar nota</button>
+          <a href="home_instructor.html" class="form-submit form-submit-secondary">Cancelar</a>
         </div>
       </form>
       <div id="mensaje-progreso" class="message" style="display:none;"></div>
     </div>
   </section>
   <script>
-    function guardarProgreso(event) {
+    function enviarNota(event) {
       event.preventDefault();
       const alumno = document.getElementById('progreso-alumno').value;
       const fecha = document.getElementById('progreso-fecha').value;
-      const notas = document.getElementById('progreso-notas').value;
+      const tipo = document.getElementById('tipo-nota').value;
       const mensaje = document.getElementById('mensaje-progreso');
-      mensaje.textContent = `Notas de progreso registradas para ${alumno} en la fecha ${fecha}.`;
+      mensaje.textContent = `${tipo} enviada al administrador para ${alumno} en la fecha ${fecha}.`;
       mensaje.style.display = 'block';
       event.target.reset();
     }
   </script>
   <footer>
-    <p>&copy; 2025 AquaAgenda – Escuela de Natación</p>
-    <p>Los Mochis, Sinaloa, México</p>
+    <p>&copy; 2025 AquAgenda - Escuela de Natacion</p>
+    <p>Los Mochis, Sinaloa, Mexico</p>
   </footer>
 </body>
 </html>
+
+

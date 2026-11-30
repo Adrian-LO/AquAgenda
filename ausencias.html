@@ -1,16 +1,16 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AquaAgenda – Ausencias Justificadas</title>
+  <title>AquAgenda – Ausencias Justificadas</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <header>
     <div class="logo">
-      <a href="javascript:history.back()"><img src="logo.png" alt="AquaAgenda" /></a>
+      <a href="javascript:history.back()"><img src="logo.png" alt="AquAgenda" /></a>
     </div>
     <nav>
       <ul>
@@ -66,27 +66,23 @@
     </div>
   </section>
   <script>
-    // Marca una ausencia como justificada con comprobante de imagen
     function justificarConFoto(btn) {
       const row = btn.closest('tr');
       const fileInput = row.querySelector('input[type="file"]');
       const file = fileInput && fileInput.files && fileInput.files[0];
       const mensaje = document.getElementById('mensaje-ausencias');
       if (!file) {
-        // Si no se selecciona archivo, mostrar un aviso
         mensaje.textContent = 'Por favor, selecciona una imagen o comprobante para justificar la ausencia.';
         mensaje.style.display = 'block';
         return;
       }
       const estadoCell = row.querySelector('.estado');
       estadoCell.textContent = 'Justificada';
-      // Deshabilitar controles
       fileInput.disabled = true;
       btn.disabled = true;
       btn.textContent = 'Justificada';
       btn.style.background = 'var(--accent-color)';
       btn.style.color = 'var(--dark-color)';
-      // Mostrar mensaje con el nombre del archivo seleccionado
       const alumno = row.cells[0].textContent;
       const fecha = row.cells[1].textContent;
       mensaje.textContent = `Se ha justificado la ausencia del alumno ${alumno} correspondiente al ${fecha}. Comprobante: ${file.name}`;
@@ -94,8 +90,10 @@
     }
   </script>
   <footer>
-    <p>&copy; 2025 AquaAgenda – Escuela de Natación</p>
+    <p>&copy; 2025 AquAgenda – Escuela de Natación</p>
     <p>Los Mochis, Sinaloa, México</p>
   </footer>
 </body>
 </html>
+
+

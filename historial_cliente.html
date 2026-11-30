@@ -1,46 +1,281 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AquaAgenda – Mi historial</title>
+  <title>AquAgenda - Mi historial</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <header>
     <div class="logo">
-      <a href="javascript:history.back()"><img src="logo.png" alt="AquaAgenda" /></a>
+      <a href="home_cliente.html"><img src="logo.png" alt="AquAgenda" /></a>
     </div>
     <nav>
       <ul>
-        <li><a href="javascript:history.back()">Regresar</a></li>
-        <li><a href="login.html">Cerrar sesión</a></li>
+        <li><a href="home_cliente.html">Panel</a></li>
+        <li class="profile-menu">
+          <button type="button" class="profile-trigger" onclick="toggleAccountMenu()" aria-label="Abrir menu de cuenta" aria-expanded="false">
+            <i class="fas fa-user"></i>
+          </button>
+          <div id="profile-dropdown" class="profile-dropdown" style="display:none;">
+            <div class="profile-summary">
+              <span class="profile-summary-icon"><i class="fas fa-user"></i></span>
+              <span>
+                <strong id="profile-menu-name">Cliente</strong>
+                <small id="profile-menu-user">@usuario</small>
+              </span>
+            </div>
+            <a href="mi_cuenta.html"><i class="fas fa-user-gear"></i> Mi cuenta</a>
+            <a href="historial_cliente.html"><i class="fas fa-list-alt"></i> Mi historial</a>
+          </div>
+        </li>
+        <li><a href="index.html" class="nav-btn" onclick="localStorage.removeItem('usuario')">Cerrar sesion</a></li>
       </ul>
     </nav>
   </header>
+
   <section class="section">
-    <h2 class="section-title">Mi historial de clases y pagos</h2>
-    <p style="max-width:700px;margin:0 auto 1.5rem;text-align:center;">
-      A continuación se muestran algunos ejemplos de clases realizadas y los pagos aplicados a tu cuenta.
+    <h2 class="section-title">Mi historial</h2>
+    <p style="max-width:760px;margin:0 auto 1.5rem;text-align:center;">
+      Consulta tus compras, clases tomadas y saldo de clases disponibles.
     </p>
+
+    <div class="card-grid history-summary">
+      <div class="card">
+        <i class="fas fa-ticket"></i>
+        <h3 id="clases-disponibles">0</h3>
+        <p>Clases disponibles</p>
+      </div>
+      <div class="card">
+        <i class="fas fa-person-swimming"></i>
+        <h3 id="clases-tomadas-total">0</h3>
+        <p>Clases tomadas</p>
+      </div>
+      <div class="card">
+        <i class="fas fa-shopping-cart"></i>
+        <h3 id="compras-total">0</h3>
+        <p>Compras registradas</p>
+      </div>
+    </div>
+
+    <div class="form-container">
+      <h3>Proximas reservas</h3>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Hora</th>
+              <th>Clase</th>
+              <th>Instructor</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody id="tabla-reservas"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="form-container">
+      <h3>Historial de compras</h3>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Folio</th>
+              <th>Paquete</th>
+              <th>Clases</th>
+              <th>Metodo</th>
+              <th>Total</th>
+            </tr>
+          </thead>
+          <tbody id="tabla-compras"></tbody>
+        </table>
+      </div>
+    </div>
+
     <div class="form-container">
       <h3>Clases tomadas</h3>
-      <ul>
-        <li>08/12/2025 – 11:00 – Instructor: Ana Sánchez</li>
-        <li>10/12/2025 – 09:00 – Instructor: Juan Pérez</li>
-        <li>12/12/2025 – 15:00 – Instructor: Juan Pérez</li>
-      </ul>
-      <h3>Pagos realizados</h3>
-      <ul>
-        <li>5 clases – $1,100 – 10/12/2025</li>
-        <li>1 clase extra – $220 – 11/12/2025</li>
-      </ul>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Hora</th>
+              <th>Instructor</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody id="tabla-clases"></tbody>
+        </table>
+      </div>
     </div>
   </section>
+
+  <script>
+    const clasesDemo = [
+      { fecha: '08/12/2025', hora: '11:00', instructor: 'Ana Sanchez', estado: 'Tomada' },
+      { fecha: '10/12/2025', hora: '09:00', instructor: 'Juan Perez', estado: 'Tomada' },
+      { fecha: '12/12/2025', hora: '15:00', instructor: 'Juan Perez', estado: 'Tomada' }
+    ];
+
+    document.addEventListener('DOMContentLoaded', () => {
+      hydrateAccountMenu();
+      renderHistorial();
+    });
+
+    function renderHistorial() {
+      const compras = obtenerComprasCliente();
+      const comprasMostradas = compras.length ? compras : comprasDemo();
+      const clasesTomadas = clasesDemo.length;
+      const clasesCompradas = comprasMostradas.reduce((total, compra) => total + obtenerClasesCompra(compra), 0);
+      const disponiblesGuardadas = parseInt(localStorage.getItem('clasesDisponibles') || '', 10);
+      const disponibles = Number.isFinite(disponiblesGuardadas)
+        ? disponiblesGuardadas
+        : Math.max(clasesCompradas - clasesTomadas, 0);
+
+      document.getElementById('clases-disponibles').textContent = disponibles;
+      document.getElementById('clases-tomadas-total').textContent = clasesTomadas;
+      document.getElementById('compras-total').textContent = comprasMostradas.length;
+      renderCompras(comprasMostradas);
+      renderReservas(obtenerReservasCliente());
+      renderClases(clasesDemo);
+    }
+
+    function obtenerComprasCliente() {
+      const usuario = obtenerUsuarioActual();
+      const compras = JSON.parse(localStorage.getItem('compras') || '[]');
+      if (!usuario.usuario) return compras;
+      return compras.filter((compra) =>
+        !compra.cliente ||
+        compra.cliente === usuario.usuario ||
+        compra.cliente === usuario.correo ||
+        compra.correoCliente === usuario.correo
+      );
+    }
+
+    function renderCompras(compras) {
+      const tbody = document.getElementById('tabla-compras');
+      tbody.innerHTML = '';
+      compras.forEach((compra) => {
+        const tr = document.createElement('tr');
+        const monto = compra.montoTexto || `$${Number(compra.monto || 0).toLocaleString('es-MX')}`;
+        tr.innerHTML = `
+          <td>${compra.fecha || '-'}</td>
+          <td>${compra.folio || '-'}</td>
+          <td>${compra.paquete || '-'}</td>
+          <td>${obtenerClasesCompra(compra)}</td>
+          <td>${compra.metodo || '-'}</td>
+          <td>${monto}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderReservas(reservas) {
+      const tbody = document.getElementById('tabla-reservas');
+      tbody.innerHTML = '';
+      if (!reservas.length) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Aun no tienes reservas programadas.</td></tr>';
+        return;
+      }
+      reservas.forEach((reserva) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${reserva.fechaTexto || reserva.fecha || '-'}</td>
+          <td>${reserva.hora || '-'}</td>
+          <td>${reserva.clase || '-'}</td>
+          <td>${reserva.instructor || '-'}</td>
+          <td>${reserva.estado || 'Reservada'}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function obtenerReservasCliente() {
+      return JSON.parse(localStorage.getItem('reservasCliente') || '[]');
+    }
+
+    function renderClases(clases) {
+      const tbody = document.getElementById('tabla-clases');
+      tbody.innerHTML = '';
+      clases.forEach((clase) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${clase.fecha}</td>
+          <td>${clase.hora}</td>
+          <td>${clase.instructor}</td>
+          <td>${clase.estado}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function comprasDemo() {
+      return [
+        { fecha: '05/12/2025', folio: 'REC-DEMO-001', paquete: '5 clases', clases: 5, metodo: 'Tarjeta', monto: 1100, montoTexto: '$1,100' },
+        { fecha: '11/12/2025', folio: 'REC-DEMO-002', paquete: '1 clase', clases: 1, metodo: 'Efectivo', monto: 220, montoTexto: '$220' }
+      ];
+    }
+
+    function obtenerClasesCompra(compra) {
+      if (Number.isFinite(Number(compra.clases))) return Number(compra.clases);
+      const match = String(compra.paquete || '').match(/\d+/);
+      return match ? parseInt(match[0], 10) : 0;
+    }
+
+    function obtenerUsuarioActual() {
+      try {
+        return JSON.parse(localStorage.getItem('usuario') || '{}');
+      } catch (err) {
+        return {};
+      }
+    }
+
+    function toggleAccountMenu() {
+      const dropdown = document.getElementById('profile-dropdown');
+      const trigger = document.querySelector('.profile-trigger');
+      const open = dropdown.style.display === 'none';
+      dropdown.style.display = open ? 'block' : 'none';
+      trigger.setAttribute('aria-expanded', String(open));
+    }
+
+    function hydrateAccountMenu() {
+      const usuario = obtenerUsuarioActual();
+      document.getElementById('profile-menu-name').textContent = usuario.nombre || 'Cliente';
+      document.getElementById('profile-menu-user').textContent = `@${usuario.usuario || 'usuario'}`;
+      renderProfilePhoto();
+    }
+
+    function renderProfilePhoto() {
+      const foto = localStorage.getItem('fotoPerfilCliente');
+      if (!foto) return;
+      const contenido = `<img src="${foto}" alt="Foto de perfil" />`;
+      const trigger = document.querySelector('.profile-trigger');
+      const summary = document.querySelector('.profile-summary-icon');
+      if (trigger) trigger.innerHTML = contenido;
+      if (summary) summary.innerHTML = contenido;
+    }
+
+    document.addEventListener('click', (event) => {
+      const menu = document.querySelector('.profile-menu');
+      const dropdown = document.getElementById('profile-dropdown');
+      const trigger = document.querySelector('.profile-trigger');
+      if (menu && dropdown && !menu.contains(event.target)) {
+        dropdown.style.display = 'none';
+        trigger.setAttribute('aria-expanded', 'false');
+      }
+    });
+  </script>
+
   <footer>
-    <p>&copy; 2025 AquaAgenda – Escuela de Natación</p>
-    <p>Los Mochis, Sinaloa, México</p>
+    <p>&copy; 2025 AquAgenda - Escuela de Natacion</p>
+    <p>Los Mochis, Sinaloa, Mexico</p>
   </footer>
 </body>
 </html>
+
+

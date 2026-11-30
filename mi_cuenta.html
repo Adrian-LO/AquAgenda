@@ -1,0 +1,584 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AquAgenda - Mi cuenta</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header>
+    <div class="logo">
+      <a href="home_cliente.html"><img src="logo.png" alt="AquAgenda" /></a>
+    </div>
+    <nav>
+      <ul>
+        <li><a href="home_cliente.html">Panel</a></li>
+        <li class="profile-menu">
+          <button type="button" class="profile-trigger" onclick="toggleAccountMenu()" aria-label="Abrir menu de cuenta" aria-expanded="false">
+            <i class="fas fa-user"></i>
+          </button>
+          <div id="profile-dropdown" class="profile-dropdown" style="display:none;">
+            <div class="profile-summary">
+              <span class="profile-summary-icon"><i class="fas fa-user"></i></span>
+              <span>
+                <strong id="profile-menu-name">Cliente</strong>
+                <small id="profile-menu-user">@usuario</small>
+              </span>
+            </div>
+            <a href="mi_cuenta.html"><i class="fas fa-user-gear"></i> Mi cuenta</a>
+            <a href="historial_cliente.html"><i class="fas fa-list-alt"></i> Mi historial</a>
+          </div>
+        </li>
+        <li><a href="index.html" class="nav-btn" onclick="localStorage.removeItem('usuario')">Cerrar sesion</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <section class="section">
+    <h2 class="section-title">Mi cuenta</h2>
+    <div class="account-layout">
+      <aside class="account-card">
+        <div id="account-avatar" class="account-avatar"><i class="fas fa-user"></i></div>
+        <div class="profile-photo-actions">
+          <input type="file" id="foto-perfil" accept="image/*" onchange="cambiarFotoPerfil(event)" />
+          <label for="foto-perfil"><i class="fas fa-camera"></i> Cambiar foto</label>
+        </div>
+        <h3 id="cuenta-nombre">Cliente</h3>
+        <p id="cuenta-correo">cliente@AquAgenda.com</p>
+        <dl class="account-list">
+          <div><dt>Usuario</dt><dd id="cuenta-usuario">-</dd></div>
+          <div><dt>Correo</dt><dd id="cuenta-correo-lista">-</dd></div>
+          <div><dt>Estado</dt><dd id="cuenta-estado">Activo</dd></div>
+          <div><dt>Clases</dt><dd id="cuenta-clases">0 disponibles</dd></div>
+          <div><dt>Compras</dt><dd id="cuenta-compras">0 registradas</dd></div>
+        </dl>
+        <nav class="account-side-menu" aria-label="Menu de cuenta">
+          <a href="#perfil" id="menu-perfil" class="active" onclick="mostrarSeccionCuenta('perfil')"><i class="fas fa-user"></i> Mi perfil</a>
+          <a href="historial_cliente.html"><i class="fas fa-list-alt"></i> Mi historial</a>
+          <a href="#proximas-reservas" id="menu-reservas" onclick="mostrarSeccionCuenta('reservas')"><i class="fas fa-calendar-check"></i> Próximas reservas</a>
+          <a href="index.html" onclick="localStorage.removeItem('usuario')"><i class="fas fa-right-from-bracket"></i> Salir de la cuenta</a>
+        </nav>
+      </aside>
+
+      <section class="account-card" id="panel-perfil">
+        <h3>Datos personales</h3>
+        <form onsubmit="guardarCuenta(event)">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="nombre">Nombre completo</label>
+              <input type="text" id="nombre" required />
+            </div>
+            <div class="form-group">
+              <label for="usuario-cuenta">Usuario</label>
+              <input type="text" id="usuario-cuenta" required />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="correo">Correo electronico</label>
+              <input type="email" id="correo" required />
+            </div>
+            <div class="form-group">
+              <label for="telefono">Telefono principal</label>
+              <input type="tel" id="telefono" required />
+            </div>
+            <div class="form-group">
+              <label for="telefono-alterno">Telefono alterno</label>
+              <input type="tel" id="telefono-alterno" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="tutor">Tutor o responsable</label>
+              <input type="text" id="tutor" />
+            </div>
+            <div class="form-group">
+              <label for="preferencia">Preferencia de horario</label>
+              <select id="preferencia">
+                <option>Sin preferencia</option>
+                <option>Matutino</option>
+                <option>Vespertino</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="notas">Notas para recepcion</label>
+            <textarea id="notas" rows="3" placeholder="Informacion importante de contacto, horario o necesidades especiales"></textarea>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="form-submit">Guardar mi cuenta</button>
+            <button type="button" class="form-submit form-submit-secondary" onclick="mostrarCambioContrasena()">Cambiar contraseña</button>
+          </div>
+        </form>
+        <div id="mensaje-cuenta" class="message" style="display:none;"></div>
+
+        <section id="proximas-reservas" class="account-section-panel" style="display:none;">
+          <div class="panel-heading">
+            <div>
+              <span class="muted-label">Agenda</span>
+              <h3>Próximas reservas</h3>
+            </div>
+            <a href="calendario.html" class="text-link">Ver calendario</a>
+          </div>
+          <div id="lista-proximas-reservas" class="upcoming-reservations"></div>
+        </section>
+
+        <div id="cambio-contrasena" class="form-container password-change-panel" style="display:none;">
+          <h3>Cambiar contraseña</h3>
+          <p class="message">
+            Te enviaremos un codigo numerico para confirmar que eres tu antes de actualizar la contraseña.
+          </p>
+          <div id="paso-envio-codigo">
+            <div class="form-group">
+              <label for="metodo-codigo">Recibir codigo por</label>
+              <select id="metodo-codigo">
+                <option value="correo">Correo electronico</option>
+                <option value="sms">SMS</option>
+                <option value="whatsapp">WhatsApp</option>
+              </select>
+            </div>
+            <div class="form-actions">
+              <button type="button" class="form-submit" onclick="enviarCodigoCambio()">Enviar codigo</button>
+            </div>
+          </div>
+
+          <form id="form-cambio-contrasena" onsubmit="guardarNuevaContrasena(event)" style="display:none;">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="codigo-contrasena">Codigo recibido</label>
+                <input type="text" id="codigo-contrasena" inputmode="numeric" maxlength="6" placeholder="000000" required />
+              </div>
+              <div class="form-group">
+                <label for="nueva-contrasena">Nueva contraseña</label>
+                <input type="password" id="nueva-contrasena" required />
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="confirmar-contrasena">Confirmar nueva contraseña</label>
+              <input type="password" id="confirmar-contrasena" required />
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="form-submit">Actualizar contraseña</button>
+              <button type="button" class="form-submit form-submit-secondary" onclick="cancelarCambioContrasena()">Cancelar</button>
+            </div>
+          </form>
+          <div id="mensaje-contrasena" class="message" style="display:none;"></div>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <script>
+    const STORAGE_KEY = 'aquaUsuarios';
+    const usuariosDemo = [
+      { id: 'c-1', rol: 'cliente', nombre: 'Maria Lopez', usuario: 'maria.lopez', password: 'cliente123', correo: 'cliente@AquAgenda.com', telefono: '668 100 2000', telefonoAlterno: '668 100 2001', tutor: 'Carlos Lopez', estado: 'Activo', clasesDisponibles: 5, preferencia: 'Vespertino', notas: 'Prefiere horario vespertino.' },
+      { id: 'c-2', rol: 'cliente', nombre: 'Pedro Gomez', usuario: 'pedro_g', password: 'pedro123', correo: 'pedro@example.com', telefono: '668 222 3344', telefonoAlterno: '668 222 3355', tutor: 'Maria Gomez', estado: 'Activo', clasesDisponibles: 2, preferencia: 'Matutino', notas: 'Contacto principal por WhatsApp.' },
+      { id: 'p-1', rol: 'profesor', nombre: 'Juan Perez', usuario: 'profesor', password: 'profesor123', correo: 'profesor@AquAgenda.com', telefono: '668 300 1000', telefonoAlterno: '668 300 1001', estado: 'Activo', puesto: 'Profesor de natacion', experiencia: '5 anos', certificaciones: 'Primeros auxilios, rescate acuatico', notas: 'Disponible matutino y vespertino.' },
+      { id: 'r-1', rol: 'recepcionista', nombre: 'Recepcion', usuario: 'recepcion', password: 'recepcion123', correo: 'recepcion@AquAgenda.com', telefono: '668 400 1000', telefonoAlterno: '', estado: 'Activo', puesto: 'Recepcionista', notas: 'Turno matutino.' }
+    ];
+
+    let cuentaActual = null;
+    let codigoCambioContrasena = '';
+
+    document.addEventListener('DOMContentLoaded', cargarCuenta);
+
+    function cargarCuenta() {
+      asegurarUsuarios();
+      const sesion = obtenerSesion();
+      const usuarios = obtenerUsuarios();
+      cuentaActual = usuarios.find((item) =>
+        item.rol === 'cliente' && (item.usuario === sesion.usuario || item.correo === sesion.correo || item.correo === sesion.usuario)
+      )
+        || usuarios.find((item) => item.id === 'c-1')
+        || usuariosDemo[0];
+      const saldo = parseInt(localStorage.getItem('clasesDisponibles') || '', 10);
+      if (Number.isFinite(saldo)) cuentaActual.clasesDisponibles = saldo;
+      localStorage.setItem('usuario', JSON.stringify({
+        ...sesion,
+        usuario: cuentaActual.usuario,
+        correo: cuentaActual.correo,
+        nombre: cuentaActual.nombre
+      }));
+      llenarFormulario();
+      renderResumen();
+      renderProximasReservas();
+      hydrateAccountMenu(cuentaActual);
+      if (window.location.hash === '#proximas-reservas') {
+        mostrarSeccionCuenta('reservas');
+      }
+    }
+
+    function llenarFormulario() {
+      setValue('nombre', cuentaActual.nombre);
+      setValue('usuario-cuenta', cuentaActual.usuario);
+      setValue('correo', cuentaActual.correo);
+      setValue('telefono', cuentaActual.telefono);
+      setValue('telefono-alterno', cuentaActual.telefonoAlterno);
+      setValue('tutor', cuentaActual.tutor);
+      setValue('preferencia', cuentaActual.preferencia || 'Sin preferencia');
+      setValue('notas', cuentaActual.notas);
+    }
+
+    function renderResumen() {
+      const compras = JSON.parse(localStorage.getItem('compras') || '[]')
+        .filter((compra) =>
+          !compra.cliente ||
+          compra.cliente === cuentaActual.usuario ||
+          compra.cliente === cuentaActual.correo ||
+          compra.correoCliente === cuentaActual.correo
+        );
+      document.getElementById('cuenta-nombre').textContent = cuentaActual.nombre;
+      document.getElementById('cuenta-correo').textContent = cuentaActual.correo;
+      document.getElementById('cuenta-usuario').textContent = cuentaActual.usuario;
+      document.getElementById('cuenta-correo-lista').textContent = cuentaActual.correo;
+      document.getElementById('cuenta-estado').textContent = cuentaActual.estado || 'Activo';
+      document.getElementById('cuenta-clases').textContent = `${cuentaActual.clasesDisponibles || 0} disponibles`;
+      document.getElementById('cuenta-compras').textContent = `${compras.length} registradas`;
+      renderProfilePhoto();
+    }
+
+    function guardarCuenta(event) {
+      event.preventDefault();
+      const usuarios = obtenerUsuarios();
+      const index = usuarios.findIndex((item) => item.id === cuentaActual.id);
+      const actualizado = {
+        ...cuentaActual,
+        nombre: getValue('nombre'),
+        usuario: getValue('usuario-cuenta'),
+        correo: getValue('correo'),
+        telefono: getValue('telefono'),
+        telefonoAlterno: getValue('telefono-alterno'),
+        tutor: getValue('tutor'),
+        preferencia: getValue('preferencia'),
+        notas: getValue('notas')
+      };
+      if (index >= 0) {
+        usuarios[index] = actualizado;
+      } else {
+        usuarios.push(actualizado);
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(usuarios));
+      localStorage.setItem('usuario', JSON.stringify({
+        ...obtenerSesion(),
+        usuario: actualizado.usuario,
+        correo: actualizado.correo,
+        nombre: actualizado.nombre
+      }));
+      cuentaActual = actualizado;
+      renderResumen();
+      renderProximasReservas();
+      hydrateAccountMenu(cuentaActual);
+      mostrarMensaje('Tu cuenta se actualizo correctamente.');
+    }
+
+    function renderProximasReservas() {
+      const contenedor = document.getElementById('lista-proximas-reservas');
+      asegurarReservasDemoCuenta();
+      const reservas = obtenerReservasProximas();
+      if (!reservas.length) {
+        contenedor.innerHTML = '<div class="empty-state">No tienes reservas próximas programadas.</div>';
+        return;
+      }
+      contenedor.innerHTML = reservas.map((reserva) => `
+        <article class="upcoming-reservation-card">
+          <div class="class-avatar"><i class="fas fa-calendar-check"></i></div>
+          <div>
+            <strong>${reserva.fechaTexto || formatearFecha(reserva.fecha)}</strong>
+            <span>${reserva.hora} · ${reserva.instructor}</span>
+          </div>
+          <span class="status-pill">${reserva.estado || 'Reservada'}</span>
+        </article>
+      `).join('');
+    }
+
+    function mostrarSeccionCuenta(seccion) {
+      const perfil = document.getElementById('panel-perfil');
+      const reservas = document.getElementById('proximas-reservas');
+      const mostrarReservas = seccion === 'reservas';
+      perfil.classList.toggle('account-card-reservations-only', mostrarReservas);
+      [...perfil.children].forEach((child) => {
+        if (child.id !== 'proximas-reservas') child.style.display = mostrarReservas ? 'none' : '';
+      });
+      reservas.style.display = mostrarReservas ? 'block' : 'none';
+      document.getElementById('menu-perfil').classList.toggle('active', !mostrarReservas);
+      document.getElementById('menu-reservas').classList.toggle('active', mostrarReservas);
+      if (mostrarReservas) {
+        renderProximasReservas();
+        history.replaceState(null, '', '#proximas-reservas');
+      } else {
+        history.replaceState(null, '', 'mi_cuenta.html');
+      }
+    }
+
+    function asegurarReservasDemoCuenta() {
+      const reservas = JSON.parse(localStorage.getItem('reservasCliente') || '[]');
+      const hayProximas = reservas.some((reserva) => {
+        const fecha = new Date(`${reserva.fecha}T00:00:00`);
+        const hoy = new Date();
+        hoy.setHours(0, 0, 0, 0);
+        return fecha >= hoy && (reserva.estado || 'Reservada') !== 'Cancelada' && perteneceACuenta(reserva);
+      });
+      if (hayProximas) return;
+      const hoy = new Date();
+      const demo = [
+        crearReservaDemo(hoy, 1, '09:00', 'Juan Pérez')
+      ];
+      localStorage.setItem('reservasCliente', JSON.stringify([...reservas, ...demo]));
+    }
+
+    function obtenerReservasProximas() {
+      const reservasGuardadas = JSON.parse(localStorage.getItem('reservasCliente') || '[]');
+      const reservas = reservasGuardadas.length ? reservasGuardadas : obtenerReservasDemo();
+      const hoy = new Date();
+      hoy.setHours(0, 0, 0, 0);
+      return reservas
+        .filter((reserva) => {
+          const fecha = new Date(`${reserva.fecha}T00:00:00`);
+          return fecha >= hoy && (reserva.estado || 'Reservada') !== 'Cancelada' && perteneceACuenta(reserva);
+        })
+        .sort((a, b) => `${a.fecha} ${a.hora}`.localeCompare(`${b.fecha} ${b.hora}`));
+    }
+
+    function perteneceACuenta(reserva) {
+      if (!reserva.cliente && !reserva.correoCliente) return true;
+      return normalizar(reserva.cliente) === normalizar(cuentaActual.usuario) ||
+        normalizar(reserva.correoCliente) === normalizar(cuentaActual.correo);
+    }
+
+    function obtenerReservasDemo() {
+      const hoy = new Date();
+      const reservas = [
+        crearReservaDemo(hoy, 2, '11:00', 'Ana Sánchez'),
+        crearReservaDemo(hoy, 5, '18:10', 'Carlos Ruiz')
+      ];
+      localStorage.setItem('reservasCliente', JSON.stringify(reservas));
+      return reservas;
+    }
+
+    function crearReservaDemo(base, dias, hora, instructor) {
+      const fecha = new Date(base);
+      fecha.setDate(base.getDate() + dias);
+      const iso = fecha.toISOString().split('T')[0];
+      return {
+        fecha: iso,
+        fechaTexto: formatearFecha(iso),
+        hora,
+        instructor,
+        estado: 'Reservada',
+        cliente: cuentaActual.usuario,
+        correoCliente: cuentaActual.correo
+      };
+    }
+
+    function formatearFecha(valor) {
+      if (!valor) return '-';
+      return new Date(`${valor}T00:00:00`).toLocaleDateString('es-MX', {
+        weekday: 'short',
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric'
+      });
+    }
+
+    function normalizar(valor) {
+      return String(valor || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim()
+        .toLowerCase();
+    }
+
+    function mostrarCambioContrasena() {
+      document.getElementById('cambio-contrasena').style.display = 'block';
+      document.getElementById('cambio-contrasena').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function enviarCodigoCambio() {
+      const metodo = document.getElementById('metodo-codigo').value;
+      const destino = obtenerDestinoCodigo(metodo);
+      codigoCambioContrasena = String(Math.floor(100000 + Math.random() * 900000));
+      localStorage.setItem('codigoCambioContrasenaDemo', codigoCambioContrasena);
+      document.getElementById('form-cambio-contrasena').style.display = 'block';
+      mostrarMensajeContrasena(`Codigo enviado por ${nombreMetodo(metodo)} a ${destino}. Codigo demo: ${codigoCambioContrasena}`);
+    }
+
+    function guardarNuevaContrasena(event) {
+      event.preventDefault();
+      const codigo = getValue('codigo-contrasena');
+      const nueva = document.getElementById('nueva-contrasena').value;
+      const confirmar = document.getElementById('confirmar-contrasena').value;
+      const codigoGuardado = localStorage.getItem('codigoCambioContrasenaDemo') || codigoCambioContrasena;
+
+      if (codigo !== codigoGuardado) {
+        mostrarMensajeContrasena('El codigo no coincide. Revisa el numero recibido e intenta nuevamente.');
+        return;
+      }
+      if (nueva.length < 6) {
+        mostrarMensajeContrasena('La nueva contraseña debe tener al menos 6 caracteres.');
+        return;
+      }
+      if (nueva !== confirmar) {
+        mostrarMensajeContrasena('La confirmacion no coincide con la nueva contraseña.');
+        return;
+      }
+
+      const usuarios = obtenerUsuarios();
+      const index = usuarios.findIndex((item) => item.id === cuentaActual.id);
+      if (index >= 0) {
+        usuarios[index] = { ...usuarios[index], password: nueva };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(usuarios));
+        cuentaActual = { ...cuentaActual, password: nueva };
+      }
+      localStorage.removeItem('codigoCambioContrasenaDemo');
+      document.getElementById('form-cambio-contrasena').reset();
+      document.getElementById('form-cambio-contrasena').style.display = 'none';
+      mostrarMensajeContrasena('Contraseña actualizada correctamente.');
+    }
+
+    function cancelarCambioContrasena() {
+      document.getElementById('cambio-contrasena').style.display = 'none';
+      document.getElementById('form-cambio-contrasena').style.display = 'none';
+      document.getElementById('mensaje-contrasena').style.display = 'none';
+      localStorage.removeItem('codigoCambioContrasenaDemo');
+    }
+
+    function asegurarUsuarios() {
+      const actuales = obtenerUsuarios();
+      const merged = [...actuales];
+      usuariosDemo.forEach((demo) => {
+        const index = merged.findIndex((item) => item.id === demo.id);
+        if (index >= 0) {
+          const previo = merged[index];
+          const usuarioPrevioEsCorreo = previo.usuario && previo.usuario === previo.correo;
+          merged[index] = {
+            ...demo,
+            ...previo,
+            usuario: usuarioPrevioEsCorreo ? demo.usuario : (previo.usuario || demo.usuario),
+            correo: previo.correo || demo.correo,
+            password: previo.password || demo.password
+          };
+        } else {
+          merged.push(demo);
+        }
+      });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+    }
+
+    function obtenerUsuarios() {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    }
+
+    function obtenerSesion() {
+      try {
+        return JSON.parse(localStorage.getItem('usuario') || '{}');
+      } catch (err) {
+        return {};
+      }
+    }
+
+    function mostrarMensaje(texto) {
+      const mensaje = document.getElementById('mensaje-cuenta');
+      mensaje.textContent = texto;
+      mensaje.style.display = 'block';
+    }
+
+    function mostrarMensajeContrasena(texto) {
+      const mensaje = document.getElementById('mensaje-contrasena');
+      mensaje.textContent = texto;
+      mensaje.style.display = 'block';
+    }
+
+    function obtenerDestinoCodigo(metodo) {
+      if (metodo === 'correo') return cuentaActual.correo || 'tu correo registrado';
+      if (metodo === 'sms') return cuentaActual.telefono || 'tu telefono registrado';
+      return cuentaActual.telefono || 'tu WhatsApp registrado';
+    }
+
+    function nombreMetodo(metodo) {
+      if (metodo === 'correo') return 'correo electronico';
+      if (metodo === 'sms') return 'SMS';
+      return 'WhatsApp';
+    }
+
+    function setValue(id, value) {
+      document.getElementById(id).value = value || '';
+    }
+
+    function getValue(id) {
+      return document.getElementById(id).value.trim();
+    }
+
+    function toggleAccountMenu() {
+      const dropdown = document.getElementById('profile-dropdown');
+      const trigger = document.querySelector('.profile-trigger');
+      const open = dropdown.style.display === 'none';
+      dropdown.style.display = open ? 'block' : 'none';
+      trigger.setAttribute('aria-expanded', String(open));
+    }
+
+    function hydrateAccountMenu(cuenta) {
+      document.getElementById('profile-menu-name').textContent = cuenta.nombre || 'Cliente';
+      document.getElementById('profile-menu-user').textContent = `@${cuenta.usuario || 'usuario'}`;
+      renderProfilePhoto();
+    }
+
+    function cambiarFotoPerfil(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        mostrarMensaje('Selecciona un archivo de imagen valido.');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const foto = reader.result;
+        localStorage.setItem('fotoPerfilCliente', foto);
+        guardarFotoEnUsuario(foto);
+        renderProfilePhoto();
+        mostrarMensaje('Foto de perfil actualizada correctamente.');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function guardarFotoEnUsuario(foto) {
+      const usuarios = obtenerUsuarios();
+      const index = usuarios.findIndex((item) => item.id === cuentaActual.id);
+      if (index >= 0) {
+        usuarios[index] = { ...usuarios[index], fotoPerfil: foto };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(usuarios));
+      }
+      cuentaActual = { ...cuentaActual, fotoPerfil: foto };
+    }
+
+    function renderProfilePhoto() {
+      const foto = cuentaActual && (cuentaActual.fotoPerfil || localStorage.getItem('fotoPerfilCliente'));
+      const avatar = document.getElementById('account-avatar');
+      const trigger = document.querySelector('.profile-trigger');
+      const summary = document.querySelector('.profile-summary-icon');
+      const contenido = foto ? `<img src="${foto}" alt="Foto de perfil" />` : '<i class="fas fa-user"></i>';
+      if (avatar) avatar.innerHTML = contenido;
+      if (trigger) trigger.innerHTML = contenido;
+      if (summary) summary.innerHTML = contenido;
+    }
+
+    document.addEventListener('click', (event) => {
+      const menu = document.querySelector('.profile-menu');
+      const dropdown = document.getElementById('profile-dropdown');
+      const trigger = document.querySelector('.profile-trigger');
+      if (menu && dropdown && !menu.contains(event.target)) {
+        dropdown.style.display = 'none';
+        trigger.setAttribute('aria-expanded', 'false');
+      }
+    });
+  </script>
+
+  <footer>
+    <p>&copy; 2025 AquAgenda - Escuela de Natacion</p>
+    <p>Los Mochis, Sinaloa, Mexico</p>
+  </footer>
+</body>
+</html>
+
+

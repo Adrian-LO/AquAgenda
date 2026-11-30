@@ -1,117 +1,183 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AquaAgenda – Lista de Espera</title>
+  <title>AquAgenda - Lista de Espera</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <header>
     <div class="logo">
-      <a href="javascript:history.back()"><img src="logo.png" alt="AquaAgenda" /></a>
+      <a href="home_recepcionista.html"><img src="logo.png" alt="AquAgenda" /></a>
     </div>
     <nav>
       <ul>
-        <li><a href="javascript:history.back()">Regresar</a></li>
-        <li><a href="login.html">Cerrar sesión</a></li>
+        <li><a href="home_recepcionista.html">Panel</a></li>
+        <li><a href="login.html">Cerrar sesion</a></li>
       </ul>
     </nav>
   </header>
+
   <section class="section">
     <h2 class="section-title">Lista de espera</h2>
-    <p style="max-width:700px;margin:0 auto 2rem;text-align:center;">
-      Aquí se muestra una lista de ejemplo de alumnos que esperan un lugar en clases actualmente llenas. Puedes asignar un cupo liberado a un alumno de la lista. Esta demo no persiste datos, pero ilustra la dinámica de la funcionalidad.
+    <p style="max-width:760px;margin:0 auto 2rem;text-align:center;">
+      Asigna cupos liberados y consulta datos de contacto, preferencias y condiciones especiales de cada solicitud.
     </p>
-    <div class="form-container">
-      <table style="width:100%; border-collapse:collapse;">
-        <thead>
-          <tr style="background:var(--primary-color); color:#fff;">
-            <th style="padding:0.5rem; text-align:left;">Alumno</th>
-            <th style="padding:0.5rem; text-align:left;">Clase solicitada</th>
-            <th style="padding:0.5rem; text-align:center;">Estado</th>
-            <th style="padding:0.5rem; text-align:center;">Acciones</th>
-          </tr>
-        </thead>
-        <tbody id="tabla-espera">
-          <!-- Las filas se insertarán dinámicamente usando JavaScript -->
-        </tbody>
-      </table>
+
+    <div class="waitlist-toolbar">
+      <div class="form-group">
+        <label for="filtro-estado">Estado</label>
+        <select id="filtro-estado" onchange="cargarLista()">
+          <option value="todos">Todos</option>
+          <option value="En espera">En espera</option>
+          <option value="Asignado">Asignado</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="filtro-instructor">Instructor</label>
+        <select id="filtro-instructor" onchange="cargarLista()">
+          <option value="todos">Todos</option>
+          <option value="Cualquiera">Cualquiera</option>
+          <option value="Juan Perez">Juan Perez</option>
+          <option value="Ana Sanchez">Ana Sanchez</option>
+          <option value="Carlos Ruiz">Carlos Ruiz</option>
+        </select>
+      </div>
     </div>
+
+    <div id="lista-espera-grid" class="waitlist-grid"></div>
   </section>
+
+  <div id="waitlist-modal" class="modal-overlay" style="display:none;" onclick="cerrarInfo(event)">
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button type="button" class="modal-close" onclick="cerrarInfo()">×</button>
+      <h3 id="modal-title">Informacion de contacto</h3>
+      <div id="modal-content"></div>
+    </div>
+  </div>
+
   <script>
-    /**
-     * Formatea una fecha ISO (YYYY-MM-DD) a DD/MM/YYYY para visualización.
-     */
+    const solicitudesDemo = [
+      {
+        id: 'ESP-DEMO-1',
+        alumno: 'Valeria Torres',
+        fecha: '2026-05-08',
+        hora: '17:00',
+        instructor: 'Ana Sanchez',
+        telefono: '668 123 4455',
+        telefonoAlt: '668 555 9911',
+        correo: 'valeria@example.com',
+        preferencia: 'Solo con maestra',
+        condiciones: 'Tiene miedo al agua profunda. Prefiere clases vespertinas.',
+        estado: 'En espera'
+      },
+      {
+        id: 'ESP-DEMO-2',
+        alumno: 'Diego Martinez',
+        fecha: '2026-05-09',
+        hora: '09:00',
+        instructor: 'Cualquiera',
+        telefono: '668 222 7788',
+        telefonoAlt: '',
+        correo: 'diego@example.com',
+        preferencia: 'Sin preferencia',
+        condiciones: 'Disponible solo sabados por la manana.',
+        estado: 'En espera'
+      }
+    ];
+
     function formatearFecha(fechaISO) {
+      if (!fechaISO || !fechaISO.includes('-')) return fechaISO || '-';
       const [year, month, day] = fechaISO.split('-');
       return `${day}/${month}/${year}`;
     }
 
-    /**
-     * Carga la lista de espera almacenada en localStorage y renderiza
-     * dinámicamente las filas en la tabla. Si no hay elementos,
-     * muestra un mensaje indicativo.
-     */
-    function cargarLista() {
+    function obtenerLista() {
       const lista = JSON.parse(localStorage.getItem('listaEspera')) || [];
-      const tbody = document.getElementById('tabla-espera');
-      tbody.innerHTML = '';
-      if (lista.length === 0) {
-        const filaVacia = document.createElement('tr');
-        const celda = document.createElement('td');
-        celda.colSpan = 4;
-        celda.style.textAlign = 'center';
-        celda.style.padding = '1rem';
-        celda.textContent = 'No hay alumnos en la lista de espera.';
-        filaVacia.appendChild(celda);
-        tbody.appendChild(filaVacia);
+      return lista.length ? lista : solicitudesDemo;
+    }
+
+    function guardarLista(lista) {
+      localStorage.setItem('listaEspera', JSON.stringify(lista));
+    }
+
+    function cargarLista() {
+      const estado = document.getElementById('filtro-estado').value;
+      const instructor = document.getElementById('filtro-instructor').value;
+      const lista = obtenerLista().filter((item) => {
+        const coincideEstado = estado === 'todos' || item.estado === estado;
+        const coincideInstructor = instructor === 'todos' || item.instructor === instructor;
+        return coincideEstado && coincideInstructor;
+      });
+      const grid = document.getElementById('lista-espera-grid');
+      grid.innerHTML = '';
+
+      if (!lista.length) {
+        grid.innerHTML = '<p class="empty-state">No hay solicitudes con esos filtros.</p>';
         return;
       }
-      lista.forEach((item, index) => {
-        const tr = document.createElement('tr');
-        const celAlumno = document.createElement('td');
-        celAlumno.textContent = item.alumno;
-        const celClase = document.createElement('td');
-        celClase.textContent = `${formatearFecha(item.fecha)} – ${item.hora} – ${item.instructor}`;
-        const celEstado = document.createElement('td');
-        celEstado.style.textAlign = 'center';
-        celEstado.textContent = 'En espera';
-        const celAccion = document.createElement('td');
-        celAccion.style.textAlign = 'center';
-        const btn = document.createElement('button');
-        btn.className = 'form-submit';
-        btn.textContent = 'Asignar';
-        btn.onclick = () => asignarCupo(index);
-        celAccion.appendChild(btn);
-        tr.appendChild(celAlumno);
-        tr.appendChild(celClase);
-        tr.appendChild(celEstado);
-        tr.appendChild(celAccion);
-        tbody.appendChild(tr);
-      });
+
+      lista.forEach((item) => grid.appendChild(crearTarjeta(item)));
     }
 
-    /**
-     * Asigna un cupo al alumno en la posición indicada de la lista de espera,
-     * elimina la entrada y recarga la tabla.
-     */
-    function asignarCupo(indice) {
-      const lista = JSON.parse(localStorage.getItem('listaEspera')) || [];
-      if (indice >= 0 && indice < lista.length) {
-        lista.splice(indice, 1);
-        localStorage.setItem('listaEspera', JSON.stringify(lista));
-        cargarLista();
-      }
+    function crearTarjeta(item) {
+      const card = document.createElement('article');
+      card.className = `waitlist-card ${item.estado === 'Asignado' ? 'assigned' : ''}`;
+      card.innerHTML = `
+        <div>
+          <span class="status-pill">${item.estado || 'En espera'}</span>
+          <h3>${item.alumno}</h3>
+          <p><strong>${formatearFecha(item.fecha)}</strong> · ${item.hora || '-'} · ${item.instructor || 'Cualquiera'}</p>
+          <p>${item.preferencia || 'Sin preferencia'}</p>
+        </div>
+        <div class="waitlist-actions">
+          <button type="button" class="icon-info-btn" title="Ver informacion" onclick='mostrarInfo(${JSON.stringify(item)})'>!</button>
+          <button type="button" class="form-submit" onclick="asignarCupo('${item.id}')">${item.estado === 'Asignado' ? 'Asignado' : 'Asignar'}</button>
+        </div>
+      `;
+      return card;
     }
 
-    // Carga la lista de espera al cargar la página
+    function mostrarInfo(item) {
+      const content = document.getElementById('modal-content');
+      content.innerHTML = `
+        <dl class="info-list">
+          <div><dt>Alumno</dt><dd>${item.alumno || '-'}</dd></div>
+          <div><dt>Telefono principal</dt><dd>${item.telefono || '-'}</dd></div>
+          <div><dt>Telefono alternativo</dt><dd>${item.telefonoAlt || '-'}</dd></div>
+          <div><dt>Correo</dt><dd>${item.correo || '-'}</dd></div>
+          <div><dt>Horario solicitado</dt><dd>${formatearFecha(item.fecha)} · ${item.hora || '-'}</dd></div>
+          <div><dt>Instructor preferido</dt><dd>${item.instructor || 'Cualquiera'}</dd></div>
+          <div><dt>Preferencia</dt><dd>${item.preferencia || 'Sin preferencia'}</dd></div>
+          <div><dt>Notas especiales</dt><dd>${item.condiciones || 'Sin notas adicionales'}</dd></div>
+        </dl>
+      `;
+      document.getElementById('waitlist-modal').style.display = 'flex';
+    }
+
+    function cerrarInfo(event) {
+      if (event && event.target.id !== 'waitlist-modal') return;
+      document.getElementById('waitlist-modal').style.display = 'none';
+    }
+
+    function asignarCupo(id) {
+      const listaReal = JSON.parse(localStorage.getItem('listaEspera')) || [];
+      const base = listaReal.length ? listaReal : solicitudesDemo;
+      const lista = base.map((item) => item.id === id ? { ...item, estado: 'Asignado' } : item);
+      guardarLista(lista);
+      cargarLista();
+    }
+
     window.addEventListener('DOMContentLoaded', cargarLista);
   </script>
+
   <footer>
-    <p>&copy; 2025 AquaAgenda – Escuela de Natación</p>
-    <p>Los Mochis, Sinaloa, México</p>
+    <p>&copy; 2025 AquAgenda - Escuela de Natacion</p>
+    <p>Los Mochis, Sinaloa, Mexico</p>
   </footer>
 </body>
 </html>
+
+

@@ -1,0 +1,352 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AquAgenda - Gestion de usuarios</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header>
+    <div class="logo">
+      <a id="logo-link" href="home_admin.html"><img src="logo.png" alt="AquAgenda" /></a>
+    </div>
+    <nav>
+      <ul>
+        <li><a id="panel-link" href="home_admin.html">Panel</a></li>
+        <li><a href="index.html" class="nav-btn" onclick="localStorage.removeItem('usuario')">Cerrar sesion</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <section class="section">
+    <h2 class="section-title">Gestion de usuarios</h2>
+    <p id="intro-gestion" style="max-width:780px;margin:0 auto 1.5rem;text-align:center;">
+      Busca un usuario, selecciona su perfil y actualiza los datos necesarios.
+    </p>
+
+    <div class="users-layout">
+      <aside class="users-panel">
+        <div id="role-tabs" class="role-tabs"></div>
+        <div class="form-group">
+          <label for="buscar-usuario">Buscar</label>
+          <input type="search" id="buscar-usuario" placeholder="Nombre, correo, telefono o usuario" oninput="renderUsuarios()" />
+        </div>
+        <div id="user-list" class="user-list"></div>
+      </aside>
+
+      <section class="users-panel">
+        <h3 id="form-title">Selecciona un usuario</h3>
+        <form id="user-form" onsubmit="guardarUsuario(event)" style="display:none;">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="nombre">Nombre completo</label>
+              <input type="text" id="nombre" required />
+            </div>
+            <div class="form-group">
+              <label for="usuario-cuenta">Usuario</label>
+              <input type="text" id="usuario-cuenta" required />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="contrasena">Contraseña de acceso</label>
+              <input type="text" id="contrasena" required />
+            </div>
+            <div class="form-group">
+              <label for="estado">Estado</label>
+              <select id="estado">
+                <option>Activo</option>
+                <option>Inactivo</option>
+                <option>En espera</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="correo">Correo electronico</label>
+              <input type="email" id="correo" required />
+            </div>
+            <div class="form-group">
+              <label for="telefono">Telefono principal</label>
+              <input type="tel" id="telefono" required />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="telefono-alterno">Telefono alterno</label>
+              <input type="tel" id="telefono-alterno" />
+            </div>
+            <div class="form-group">
+              <label for="fecha-registro">Fecha de registro</label>
+              <input type="date" id="fecha-registro" />
+            </div>
+          </div>
+          <div class="form-group client-only">
+            <label for="tutor">Tutor o responsable</label>
+            <input type="text" id="tutor" />
+          </div>
+          <div class="form-row client-only">
+            <div class="form-group">
+              <label for="clases-disponibles-form">Clases disponibles</label>
+              <input type="number" id="clases-disponibles-form" min="0" />
+            </div>
+            <div class="form-group"></div>
+          </div>
+          <div class="form-row staff-only">
+            <div class="form-group">
+              <label for="puesto">Puesto o rol operativo</label>
+              <input type="text" id="puesto" />
+            </div>
+            <div class="form-group teacher-only">
+              <label for="experiencia">Experiencia</label>
+              <input type="text" id="experiencia" />
+            </div>
+          </div>
+          <div class="form-group teacher-only">
+            <label for="certificaciones">Certificaciones</label>
+            <textarea id="certificaciones" rows="2"></textarea>
+          </div>
+          <div class="form-group">
+            <label for="notas">Notas internas</label>
+            <textarea id="notas" rows="3" placeholder="Contacto, indicaciones especiales u observaciones internas"></textarea>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="form-submit">Guardar cambios</button>
+            <button type="button" class="form-submit form-submit-secondary" onclick="restaurarDemo()">Restaurar datos demo</button>
+          </div>
+        </form>
+        <div id="mensaje-usuarios" class="message" style="display:none;"></div>
+      </section>
+    </div>
+  </section>
+
+  <script>
+    const STORAGE_KEY = 'aquaUsuarios';
+    const usuariosDemo = [
+      { id: 'c-1', rol: 'cliente', nombre: 'Maria Lopez', usuario: 'maria.lopez', password: 'cliente123', correo: 'cliente@AquAgenda.com', telefono: '668 100 2000', telefonoAlterno: '668 100 2001', tutor: 'Carlos Lopez', estado: 'Activo', clasesDisponibles: 5, fechaRegistro: '2025-12-01', notas: 'Prefiere horario vespertino.' },
+      { id: 'c-2', rol: 'cliente', nombre: 'Pedro Gomez', usuario: 'pedro_g', password: 'pedro123', correo: 'pedro@example.com', telefono: '668 222 3344', telefonoAlterno: '668 222 3355', tutor: 'Maria Gomez', estado: 'Activo', clasesDisponibles: 2, fechaRegistro: '2025-11-20', notas: 'Contacto principal por WhatsApp.' },
+      { id: 'p-1', rol: 'profesor', nombre: 'Juan Perez', usuario: 'profesor', password: 'profesor123', correo: 'profesor@AquAgenda.com', telefono: '668 300 1000', telefonoAlterno: '668 300 1001', estado: 'Activo', puesto: 'Profesor de natacion', experiencia: '5 anos', certificaciones: 'Primeros auxilios, rescate acuatico', notas: 'Disponible matutino y vespertino.' },
+      { id: 'p-2', rol: 'profesor', nombre: 'Ana Sanchez', usuario: 'ana_sanchez', password: 'ana123', correo: 'ana@example.com', telefono: '668 300 2000', telefonoAlterno: '', estado: 'Activo', puesto: 'Profesora de natacion', experiencia: '7 anos', certificaciones: 'Salvamento acuatico', notas: 'Preferencia por grupos infantiles.' },
+      { id: 'r-1', rol: 'recepcionista', nombre: 'Recepcion', usuario: 'recepcion', password: 'recepcion123', correo: 'recepcion@AquAgenda.com', telefono: '668 400 1000', telefonoAlterno: '', estado: 'Activo', puesto: 'Recepcionista', notas: 'Turno matutino.' }
+    ];
+
+    let rolActual = 'cliente';
+    let tipoActivo = 'cliente';
+    let usuarioSeleccionado = null;
+
+    document.addEventListener('DOMContentLoaded', iniciarGestion);
+
+    function iniciarGestion() {
+      inicializarUsuarios();
+      const sesion = obtenerSesion();
+      rolActual = sesion.rol || 'administrador';
+      if (rolActual === 'recepcionista') {
+        document.getElementById('panel-link').href = 'home_recepcionista.html';
+        document.getElementById('logo-link').href = 'home_recepcionista.html';
+        document.getElementById('intro-gestion').textContent = 'Recepcion puede editar unicamente datos de clientes.';
+      }
+      renderTabs();
+      renderUsuarios();
+    }
+
+    function renderTabs() {
+      const tabs = document.getElementById('role-tabs');
+      const roles = rolActual === 'recepcionista'
+        ? [{ id: 'cliente', label: 'Clientes' }]
+        : [
+            { id: 'cliente', label: 'Clientes' },
+            { id: 'profesor', label: 'Profesores' },
+            { id: 'recepcionista', label: 'Recepcionistas' }
+          ];
+      tipoActivo = roles[0].id;
+      tabs.innerHTML = '';
+      roles.forEach((rol) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `role-tab${rol.id === tipoActivo ? ' active' : ''}`;
+        btn.textContent = rol.label;
+        btn.onclick = () => {
+          tipoActivo = rol.id;
+          usuarioSeleccionado = null;
+          document.querySelectorAll('.role-tab').forEach((item) => item.classList.remove('active'));
+          btn.classList.add('active');
+          renderUsuarios();
+          limpiarFormulario();
+        };
+        tabs.appendChild(btn);
+      });
+    }
+
+    function renderUsuarios() {
+      const busqueda = document.getElementById('buscar-usuario').value.trim().toLowerCase();
+      const lista = document.getElementById('user-list');
+      const usuarios = obtenerUsuarios().filter((item) => {
+        const texto = `${item.nombre} ${item.usuario} ${item.correo} ${item.telefono} ${item.tutor || ''}`.toLowerCase();
+        return item.rol === tipoActivo && texto.includes(busqueda);
+      });
+      lista.innerHTML = '';
+      if (!usuarios.length) {
+        lista.innerHTML = '<p class="empty-state">No se encontraron usuarios.</p>';
+        return;
+      }
+      usuarios.forEach((item) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `user-row${usuarioSeleccionado && usuarioSeleccionado.id === item.id ? ' active' : ''}`;
+        btn.onclick = () => seleccionarUsuario(item.id);
+        btn.innerHTML = `
+          <i class="fas ${iconoRol(item.rol)}"></i>
+          <span><strong>${item.nombre}</strong><small>${item.correo || item.usuario} | ${item.telefono || 'Sin telefono'}</small></span>
+          <span class="status-pill">${item.estado || 'Activo'}</span>
+        `;
+        lista.appendChild(btn);
+      });
+    }
+
+    function seleccionarUsuario(id) {
+      usuarioSeleccionado = obtenerUsuarios().find((item) => item.id === id);
+      if (!usuarioSeleccionado) return;
+      document.getElementById('form-title').textContent = `Editando: ${usuarioSeleccionado.nombre}`;
+      document.getElementById('user-form').style.display = 'block';
+      setValue('nombre', usuarioSeleccionado.nombre);
+      setValue('usuario-cuenta', usuarioSeleccionado.usuario);
+      setValue('contrasena', usuarioSeleccionado.password);
+      setValue('correo', usuarioSeleccionado.correo);
+      setValue('telefono', usuarioSeleccionado.telefono);
+      setValue('telefono-alterno', usuarioSeleccionado.telefonoAlterno);
+      setValue('estado', usuarioSeleccionado.estado || 'Activo');
+      setValue('tutor', usuarioSeleccionado.tutor);
+      setValue('clases-disponibles-form', usuarioSeleccionado.clasesDisponibles || 0);
+      setValue('fecha-registro', usuarioSeleccionado.fechaRegistro);
+      setValue('puesto', usuarioSeleccionado.puesto);
+      setValue('experiencia', usuarioSeleccionado.experiencia);
+      setValue('certificaciones', usuarioSeleccionado.certificaciones);
+      setValue('notas', usuarioSeleccionado.notas);
+      actualizarCamposPorRol(usuarioSeleccionado.rol);
+      renderUsuarios();
+    }
+
+    function guardarUsuario(event) {
+      event.preventDefault();
+      if (!usuarioSeleccionado) return;
+      const usuarios = obtenerUsuarios();
+      const index = usuarios.findIndex((item) => item.id === usuarioSeleccionado.id);
+      if (index < 0) return;
+      const actualizado = {
+        ...usuarios[index],
+        nombre: getValue('nombre'),
+        usuario: getValue('usuario-cuenta'),
+        password: getValue('contrasena'),
+        correo: getValue('correo'),
+        telefono: getValue('telefono'),
+        telefonoAlterno: getValue('telefono-alterno'),
+        estado: getValue('estado'),
+        tutor: getValue('tutor'),
+        clasesDisponibles: Number(getValue('clases-disponibles-form') || 0),
+        fechaRegistro: getValue('fecha-registro'),
+        puesto: getValue('puesto'),
+        experiencia: getValue('experiencia'),
+        certificaciones: getValue('certificaciones'),
+        notas: getValue('notas')
+      };
+      usuarios[index] = actualizado;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(usuarios));
+      usuarioSeleccionado = actualizado;
+      sincronizarSesionCliente(actualizado);
+      mostrarMensaje('Cambios guardados correctamente.');
+      renderUsuarios();
+    }
+
+    function actualizarCamposPorRol(rol) {
+      document.querySelectorAll('.client-only').forEach((el) => el.style.display = rol === 'cliente' ? '' : 'none');
+      document.querySelectorAll('.staff-only').forEach((el) => el.style.display = rol !== 'cliente' ? '' : 'none');
+      document.querySelectorAll('.teacher-only').forEach((el) => el.style.display = rol === 'profesor' ? '' : 'none');
+    }
+
+    function limpiarFormulario() {
+      document.getElementById('form-title').textContent = 'Selecciona un usuario';
+      document.getElementById('user-form').style.display = 'none';
+      document.getElementById('mensaje-usuarios').style.display = 'none';
+    }
+
+    function restaurarDemo() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(usuariosDemo));
+      usuarioSeleccionado = null;
+      limpiarFormulario();
+      renderUsuarios();
+      mostrarMensaje('Datos demo restaurados.');
+    }
+
+    function inicializarUsuarios() {
+      const actuales = obtenerUsuarios();
+      const merged = [...actuales];
+      usuariosDemo.forEach((demo) => {
+        const index = merged.findIndex((item) => item.id === demo.id);
+        if (index >= 0) {
+          const previo = merged[index];
+          const usuarioPrevioEsCorreo = previo.usuario && previo.usuario === previo.correo;
+          merged[index] = {
+            ...demo,
+            ...previo,
+            usuario: usuarioPrevioEsCorreo ? demo.usuario : (previo.usuario || demo.usuario),
+            correo: previo.correo || demo.correo,
+            password: previo.password || demo.password
+          };
+        } else {
+          merged.push(demo);
+        }
+      });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+    }
+
+    function obtenerUsuarios() {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    }
+
+    function obtenerSesion() {
+      try {
+        return JSON.parse(localStorage.getItem('usuario') || '{}');
+      } catch (err) {
+        return {};
+      }
+    }
+
+    function sincronizarSesionCliente(usuario) {
+      const sesion = obtenerSesion();
+      if (usuario.rol === 'cliente' && sesion.usuario === usuarioSeleccionado.usuario) {
+        localStorage.setItem('usuario', JSON.stringify({ ...sesion, usuario: usuario.usuario, correo: usuario.correo, nombre: usuario.nombre }));
+        localStorage.setItem('clasesDisponibles', String(usuario.clasesDisponibles || 0));
+      }
+    }
+
+    function iconoRol(rol) {
+      if (rol === 'profesor') return 'fa-person-swimming';
+      if (rol === 'recepcionista') return 'fa-headset';
+      return 'fa-user';
+    }
+
+    function mostrarMensaje(texto) {
+      const mensaje = document.getElementById('mensaje-usuarios');
+      mensaje.textContent = texto;
+      mensaje.style.display = 'block';
+    }
+
+    function setValue(id, value) {
+      document.getElementById(id).value = value || '';
+    }
+
+    function getValue(id) {
+      return document.getElementById(id).value.trim();
+    }
+  </script>
+
+  <footer>
+    <p>&copy; 2025 AquAgenda - Escuela de Natacion</p>
+    <p>Los Mochis, Sinaloa, Mexico</p>
+  </footer>
+</body>
+</html>
+
+

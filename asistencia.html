@@ -1,99 +1,215 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AquaAgenda – Registrar Asistencia</title>
+  <title>AquAgenda - Registrar Asistencia</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <header>
     <div class="logo">
-      <a href="javascript:history.back()"><img src="logo.png" alt="AquaAgenda" /></a>
+      <a href="home_recepcionista.html"><img src="logo.png" alt="AquAgenda" /></a>
     </div>
     <nav>
       <ul>
         <li><a href="javascript:history.back()">Regresar</a></li>
-        <li><a href="login.html">Cerrar sesión</a></li>
+        <li><a href="index.html" class="nav-btn" onclick="localStorage.removeItem('usuario')">Cerrar sesion</a></li>
       </ul>
     </nav>
   </header>
-  <section class="section">
+
+  <section class="section reservation-page">
     <h2 class="section-title">Registrar asistencia</h2>
-    <p style="max-width:700px;margin:0 auto 1.5rem;text-align:center;">
-      A continuación se muestran las clases programadas para hoy (ejemplo). Marca si el alumno asistió y registra notas o observaciones. Esta información no se almacena, pero demuestra cómo funcionará la interfaz.
+    <p class="reservation-intro">
+      Selecciona una fecha, abre una clase y marca al alumno como presente o ausente.
     </p>
-    <div class="form-container">
-      <form onsubmit="guardarAsistencia(event)">
-        <table style="width:100%; border-collapse:collapse;">
-          <thead>
-            <tr style="background:var(--primary-color); color:#fff;">
-              <th style="padding:0.5rem; text-align:left;">Hora</th>
-              <th style="padding:0.5rem; text-align:left;">Alumno</th>
-              <th style="padding:0.5rem; text-align:left;">Instructor</th>
-              <th style="padding:0.5rem; text-align:center;">Estado</th>
-              <th style="padding:0.5rem; text-align:left;">Observaciones</th>
-            </tr>
-          </thead>
-          <tbody id="tabla-asistencia">
-            <tr>
-              <td>09:00</td>
-              <td>Pedro Gómez</td>
-              <td>Juan Pérez</td>
-              <td style="text-align:center; white-space:nowrap;">
-                <label style="margin-right:0.5rem;"><input type="radio" name="estado-0" value="Presente" required /> Presente</label>
-                <label style="margin-right:0.5rem;"><input type="radio" name="estado-0" value="Ausente" /> Ausente</label>
-                <label style="margin-right:0.5rem;"><input type="radio" name="estado-0" value="Tarde" /> Tarde</label>
-                <label><input type="radio" name="estado-0" value="Salida anticipada" /> Salida anticipada</label>
-              </td>
-              <td><input type="text" name="obs-0" placeholder="Ej. Puntual, se le dificulta la respiración" /></td>
-            </tr>
-            <tr>
-              <td>11:00</td>
-              <td>María López</td>
-              <td>Ana Sánchez</td>
-              <td style="text-align:center; white-space:nowrap;">
-                <label style="margin-right:0.5rem;"><input type="radio" name="estado-1" value="Presente" required /> Presente</label>
-                <label style="margin-right:0.5rem;"><input type="radio" name="estado-1" value="Ausente" /> Ausente</label>
-                <label style="margin-right:0.5rem;"><input type="radio" name="estado-1" value="Tarde" /> Tarde</label>
-                <label><input type="radio" name="estado-1" value="Salida anticipada" /> Salida anticipada</label>
-              </td>
-              <td><input type="text" name="obs-1" placeholder="Ej. Traer traje de baño" /></td>
-            </tr>
-            <tr>
-              <td>15:00</td>
-              <td>Lucía Hernández</td>
-              <td>Juan Pérez</td>
-              <td style="text-align:center; white-space:nowrap;">
-                <label style="margin-right:0.5rem;"><input type="radio" name="estado-2" value="Presente" required /> Presente</label>
-                <label style="margin-right:0.5rem;"><input type="radio" name="estado-2" value="Ausente" /> Ausente</label>
-                <label style="margin-right:0.5rem;"><input type="radio" name="estado-2" value="Tarde" /> Tarde</label>
-                <label><input type="radio" name="estado-2" value="Salida anticipada" /> Salida anticipada</label>
-              </td>
-              <td><input type="text" name="obs-2" placeholder="Observaciones" /></td>
-            </tr>
-          </tbody>
-        </table>
-        <div class="form-actions" style="margin-top:1rem;">
-          <button type="submit" class="form-submit">Guardar asistencias</button>
-          <a href="javascript:history.back()" class="form-submit" style="background:var(--accent-color);color:var(--dark-color);text-decoration:none;text-align:center;">Cancelar</a>
+
+    <div class="reservation-shell">
+      <div class="date-strip-wrap">
+        <button type="button" class="date-nav" onclick="moverSemana(-1)" aria-label="Semana anterior">
+          <i class="fas fa-caret-left"></i>
+        </button>
+        <div class="date-strip" id="date-strip"></div>
+        <button type="button" class="date-nav" onclick="moverSemana(1)" aria-label="Semana siguiente">
+          <i class="fas fa-caret-right"></i>
+        </button>
+      </div>
+
+      <div class="reservation-filters">
+        <div class="form-group">
+          <label for="filtro-instructor">Instructor</label>
+          <select id="filtro-instructor" onchange="renderAsistencia()">
+            <option value="todos">Todos</option>
+            <option value="Juan Perez">Juan Perez</option>
+            <option value="Ana Sanchez">Ana Sanchez</option>
+            <option value="Carlos Ruiz">Carlos Ruiz</option>
+          </select>
         </div>
-      </form>
-      <div id="mensaje-asistencia" class="message" style="display:none;"></div>
+        <div class="form-group">
+          <label for="filtro-turno">Horario</label>
+          <select id="filtro-turno" onchange="renderAsistencia()">
+            <option value="todos">Todos</option>
+            <option value="Matutino">Matutino</option>
+            <option value="Vespertino">Vespertino</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="reservation-section">
+        <h3>Clases del dia</h3>
+        <div id="asistencia-lista" class="class-list"></div>
+      </div>
     </div>
   </section>
+
   <script>
-    function guardarAsistencia(event) {
-      event.preventDefault();
-      const mensaje = document.getElementById('mensaje-asistencia');
-      mensaje.textContent = 'Asistencias guardadas correctamente (demo).';
-      mensaje.style.display = 'block';
+    const clasesAsistencia = [
+      { id: 'a-1', dia: 0, hora: '09:00', turno: 'Matutino', alumno: 'Pedro Gomez', instructor: 'Juan Perez' },
+      { id: 'a-2', dia: 0, hora: '11:00', turno: 'Matutino', alumno: 'Maria Lopez', instructor: 'Ana Sanchez' },
+      { id: 'a-3', dia: 0, hora: '17:00', turno: 'Vespertino', alumno: 'Lucia Hernandez', instructor: 'Juan Perez' },
+      { id: 'a-4', dia: 2, hora: '08:00', turno: 'Matutino', alumno: 'Sofia Torres', instructor: 'Carlos Ruiz' },
+      { id: 'a-5', dia: 2, hora: '18:10', turno: 'Vespertino', alumno: 'Pedro Gomez', instructor: 'Carlos Ruiz' }
+    ];
+
+    let inicioSemana = startOfWeek(new Date());
+    let diaSeleccionado = 0;
+    let claseAbierta = null;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderFechas();
+      renderAsistencia();
+    });
+
+    function startOfWeek(date) {
+      const d = new Date(date);
+      const day = d.getDay();
+      const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+      d.setDate(diff);
+      d.setHours(0, 0, 0, 0);
+      return d;
+    }
+
+    function moverSemana(direccion) {
+      inicioSemana.setDate(inicioSemana.getDate() + direccion * 7);
+      diaSeleccionado = 0;
+      renderFechas();
+      renderAsistencia();
+    }
+
+    function renderFechas() {
+      const cont = document.getElementById('date-strip');
+      cont.innerHTML = '';
+      const dias = ['Lun.', 'Mar.', 'Mie.', 'Jue.', 'Vie.', 'Sab.', 'Dom.'];
+      for (let i = 0; i < 7; i++) {
+        const fecha = obtenerFecha(i);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `date-pill${i === diaSeleccionado ? ' active' : ''}`;
+        btn.innerHTML = `<span>${dias[i]}</span><strong>${String(fecha.getDate()).padStart(2, '0')}</strong>`;
+        btn.onclick = () => {
+          diaSeleccionado = i;
+          renderFechas();
+          renderAsistencia();
+        };
+        cont.appendChild(btn);
+      }
+    }
+
+    function renderAsistencia() {
+      const instructor = document.getElementById('filtro-instructor').value;
+      const turno = document.getElementById('filtro-turno').value;
+      const lista = document.getElementById('asistencia-lista');
+      const estados = obtenerEstadosAsistencia();
+      const clases = clasesAsistencia.filter((item) => {
+        const coincideDia = item.dia === diaSeleccionado;
+        const coincideInstructor = instructor === 'todos' || item.instructor === instructor;
+        const coincideTurno = turno === 'todos' || item.turno === turno;
+        return coincideDia && coincideInstructor && coincideTurno;
+      });
+
+      lista.innerHTML = '';
+      if (!clases.length) {
+        lista.innerHTML = '<p class="empty-state">No hay clases programadas con esos filtros.</p>';
+        return;
+      }
+
+      ['Matutino', 'Vespertino'].forEach((grupo) => {
+        const clasesGrupo = clases.filter((item) => item.turno === grupo);
+        if (!clasesGrupo.length) return;
+        const heading = document.createElement('h4');
+        heading.className = 'shift-label';
+        heading.textContent = grupo;
+        lista.appendChild(heading);
+
+        const grid = document.createElement('div');
+        grid.className = 'reservation-card-grid attendance-grid';
+        clasesGrupo.forEach((clase) => grid.appendChild(crearTarjetaAsistencia(clase, estados[clase.id])));
+        lista.appendChild(grid);
+      });
+    }
+
+    function crearTarjetaAsistencia(clase, estado) {
+      const card = document.createElement('article');
+      const abierta = claseAbierta === clase.id;
+      card.className = `attendance-card ${estado ? `attendance-${estado}` : ''}${abierta ? ' open' : ''}`;
+      card.innerHTML = `
+        <button type="button" class="attendance-row" onclick="toggleClaseAsistencia('${clase.id}')">
+          <span class="class-avatar"><i class="fas fa-user-graduate"></i></span>
+          <span class="attendance-student">
+            <strong>${clase.alumno}</strong>
+            <small>${clase.hora} · ${clase.instructor}</small>
+          </span>
+          <span class="attendance-mark">
+            ${estado ? `<span class="attendance-status ${estado}" aria-label="${estado === 'presente' ? 'Presente' : 'Ausente'}"></span>` : '<span class="muted-label">Sin registrar</span>'}
+          </span>
+        </button>
+        ${abierta ? `
+          <div class="attendance-detail">
+            <div class="attendance-actions">
+              <button type="button" class="attendance-btn present" onclick="marcarAsistencia('${clase.id}', 'presente')">
+                <i class="fas fa-check"></i> Presente
+              </button>
+              <button type="button" class="attendance-btn absent" onclick="marcarAsistencia('${clase.id}', 'ausente')">
+                <i class="fas fa-xmark"></i> Ausente
+              </button>
+            </div>
+          </div>
+        ` : ''}
+      `;
+      return card;
+    }
+
+    function toggleClaseAsistencia(id) {
+      claseAbierta = claseAbierta === id ? null : id;
+      renderAsistencia();
+    }
+
+    function marcarAsistencia(id, estado) {
+      const estados = obtenerEstadosAsistencia();
+      estados[id] = estado;
+      localStorage.setItem('asistenciasDemo', JSON.stringify(estados));
+      claseAbierta = null;
+      renderAsistencia();
+    }
+
+    function obtenerEstadosAsistencia() {
+      return JSON.parse(localStorage.getItem('asistenciasDemo') || '{}');
+    }
+
+    function obtenerFecha(offset) {
+      const fecha = new Date(inicioSemana);
+      fecha.setDate(inicioSemana.getDate() + offset);
+      return fecha;
     }
   </script>
+
   <footer>
-    <p>&copy; 2025 AquaAgenda – Escuela de Natación</p>
-    <p>Los Mochis, Sinaloa, México</p>
+    <p>&copy; 2025 AquAgenda - Escuela de Natacion</p>
+    <p>Los Mochis, Sinaloa, Mexico</p>
   </footer>
 </body>
 </html>
+
+
